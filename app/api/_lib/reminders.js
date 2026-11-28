@@ -21,8 +21,15 @@ async function kitchensWithItems(uid) {
   const db = adminDb();
   const ks = await db.collection('kitchens').where('memberIds', 'array-contains', uid).get();
   return Promise.all(ks.docs.map(async (k) => {
-    const items = await db.collection(`kitchens/${k.id}/items`).get();
-    return { id: k.id, name: k.get('name'), items: items.docs.map((d) => ({ id: d.id, ...d.data() })) };
+    const [items, stock] = await Promise.all([
+      db.collection(`kitchens/${k.id}/items`).get(),
+      db.collection(`kitchens/${k.id}/stock`).get()
+    ]);
+    return {
+      id: k.id, name: k.get('name'),
+      items: items.docs.map((d) => ({ id: d.id, ...d.data() })),
+      stock: stock.docs.map((d) => ({ id: d.id, ...d.data() }))   // Epic 6 staples and thresholds (F40)
+    };
   }));
 }
 

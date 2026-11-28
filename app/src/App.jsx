@@ -17,6 +17,7 @@ import { NewItem, EditItem, ItemDetail, RecentlyRemoved } from './pages/ItemPage
 import { KitchenSettings } from './pages/KitchenSettings';
 import { ExpiryTracker } from './pages/ExpiryTracker';
 import { ReminderSettings } from './pages/ReminderSettings';
+import { ShoppingList } from './pages/ShoppingList';
 
 function Splash() {
   return <div className="splash" role="status" aria-label="Loading"><span className="spinner" /></div>;
@@ -78,6 +79,9 @@ export default function App() {
         <Route path="/settings/preferences" element={<Private><Preferences /></Private>} />
         {/* Epic 5: expiry notifications */}
         <Route path="/settings/reminders" element={<Private><ReminderSettings /></Private>} />
+        {/* Epic 6: grocery list */}
+        <Route path="/shopping" element={<Private><ShoppingList /></Private>} />
+        <Route path="/soon/shopping" element={<Navigate to="/shopping" replace />} />
         <Route path="/soon/:section" element={<Private><Soon /></Private>} />
 
         {/* Epic 2: kitchens */}

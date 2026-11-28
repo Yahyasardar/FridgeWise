@@ -96,7 +96,7 @@ function InventoryBody() {
           </h1>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <Link to="/kitchen/expiry" className="pill" style={{ textDecoration: 'none', fontWeight: 800, fontSize: 14 }}><ClockGlyph size={18} /> Expiry tracker</Link>
-            <Link to="/soon/shopping" className="pill" style={{ textDecoration: 'none', fontWeight: 800, fontSize: 14 }}><CartGlyph /> Grocery list</Link>
+            <Link to="/shopping" className="pill" style={{ textDecoration: 'none', fontWeight: 800, fontSize: 14 }}><CartGlyph /> Grocery list</Link>
             <Link to="/soon/recipes" className="pill" style={{ textDecoration: 'none', fontWeight: 800, fontSize: 14 }}><ChefGlyph /> Recipes for these</Link>
           </div>
         </div>

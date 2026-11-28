@@ -9,10 +9,41 @@ import { groupItems } from '../lib/items';
 import { useItems, useMembers } from '../kitchen/itemUi';
 import { useExpiryGroups, SoonGrid } from '../kitchen/expiryUi';
 import { ReminderBar } from '../kitchen/ReminderBar';
+import { useList, useStock, useStapleSync } from '../kitchen/groceryUi';
+import { lowState, byNameKey } from '../lib/grocery.js';
+import { CATALOG } from '../lib/catalog';
+import { todayISO } from '../lib/dates';
 import { KitchenTile, kitchenMeta, Avatar, plural, toDate, timeAgo, PlusGlyph, UserPlusGlyph, Svg } from '../kitchen/kitchenUi';
 
 const ListGlyph = (p) => <Svg sw={2.2} size={18} {...p}><path d="M9 6h11" /><path d="M9 12h11" /><path d="M9 18h11" /><path d="M4 6h.01" /><path d="M4 12h.01" /><path d="M4 18h.01" /></Svg>;
 const ClockGlyph = (p) => <Svg sw={2.2} {...p}><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2" /><path d="M10 2h4" /></Svg>;
+
+function ShoppingCard({ kitchen, items }) {
+  const list = useList({ kind: 'kitchen', id: kitchen.id });
+  const stock = useStock(kitchen.id);
+  useStapleSync(kitchen, items, stock, list);
+  const toBuy = (list || []).filter((e) => !e.checked);
+  const low = useMemo(() => {
+    if (!items) return 0;
+    const fresh = items.filter((b) => !b.expiry || b.expiry >= todayISO());
+    const settings = new Map((stock || []).map((s) => [s.nameKey, s]));
+    let n = 0;
+    for (const [nk, batches] of byNameKey(fresh)) if (lowState(batches, nk, CATALOG, settings.get(nk)) === 'low') n += 1;
+    return n;
+  }, [items, stock]);
+  if (!list) return null;
+  return (
+    <Link to="/shopping" className="card" style={{ marginTop: 16, padding: 18, display: 'flex', alignItems: 'center', gap: 14, textDecoration: 'none' }}>
+      <span aria-hidden="true" style={{ width: 48, height: 48, borderRadius: 16, background: 'var(--mint-tint)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ListGlyph /></span>
+      <span style={{ flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
+        <span style={{ fontSize: 17, fontWeight: 800 }}>Shopping list</span>
+        <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--muted)' }}>
+          {toBuy.length ? `${plural(toBuy.length, 'thing')} to buy` : 'Nothing on the list'}{low ? ` · ${low} running low` : ''}
+        </span>
+      </span>
+    </Link>
+  );
+}
 
 function greeting() {
   const h = new Date().getHours();
@@ -50,6 +81,9 @@ export default function HomeDashboard() {
 
       {/* Epic 5: today's reminders, with snooze and dismiss (F34, F39). */}
       <div style={{ marginTop: 20 }}><ReminderBar kitchen={active} items={items} /></div>
+
+      {/* Epic 6: grocery list one tap away (FR3.17 / F28), and staples kept on it (F44). */}
+      <ShoppingCard kitchen={active} items={items} />
 
       <section aria-labelledby="home-kitchens" style={{ marginTop: 24, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <h2 id="home-kitchens" className="feed-day" style={{ margin: 0 }}>{kitchens.length > 1 ? `Your kitchens (${kitchens.length})` : 'Your kitchen'}</h2>

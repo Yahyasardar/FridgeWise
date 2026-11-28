@@ -97,7 +97,7 @@ Screens built from the `epic3-inventory-quick-entry` mockups: Home inventory (`/
 - Writes are batched (not transactions), so they also queue up offline.
 - `firestore.rules` validates every item field and checks the owner is a member (F27). `npm run test:kitchens` covers the item rules too.
 
-Not in Epic 3 (later epics): low-stock thresholds and staples (Epic 6), and clearing removals older than 30 days from the database (they're hidden after 30 days).
+Not in Epic 3 (later epics): low-stock thresholds and staples (done in Epic 6), and clearing removals older than 30 days from the database (they're hidden after 30 days).
 
 ## Epic 4: Expiry tracking
 
@@ -124,7 +124,7 @@ F34–F40 (SRS FR5.1–FR5.3). Web push with standard VAPID keys (works in Chrom
 - **Shared items** (F37): reminders go to the person who added the item, plus members who turned on shared-item reminders for that kitchen. Not to everyone.
 - **Settings** (F38): on/off for summary, urgent and low-stock, time, lead times per category, and shared reminders per kitchen. Saved under `users/{uid}.notifications` (no rules change needed).
 - **Snooze, dismiss, back-off** (F39): Snooze 1 day, up to 3 times (Q30); Dismiss hides it until the date changes. Both work from the notification buttons and in the app. After 3 weeks of summaries with no app visit it switches to weekly (Q31); opening the app switches it back.
-- **Low-stock alerts** (F40): only for items marked **Alert me when it runs low** on the item page (FR5.3). Low means below 20% of a usual pack, below one piece, level set to Low, or finished. Per-item thresholds and kitchen staples come with Epic 6.
+- **Low-stock alerts** (F40): only for items marked **Always keep in stock** or given a **Running low at** level on the item page (FR5.3, set up in Epic 6). They go to whoever set it, plus members who opted in to shared reminders for that kitchen.
 
 **Server:** `api/notifications.js` (subscribe, unsubscribe, test, and the Snooze/Dismiss buttons via a signed token), `api/cron/reminders.js` (the hourly run), `api/_lib/push.js` and `api/_lib/reminders.js`. Device subscriptions are stored in `pushSubs/{id}`, which only the server can read.
 
@@ -135,6 +135,21 @@ F34–F40 (SRS FR5.1–FR5.3). Web push with standard VAPID keys (works in Chrom
 3. In GitHub › Settings › Secrets and variables › Actions add `APP_URL` (e.g. `https://www.fridgewise.me`) and the same `CRON_SECRET`. The workflow `.github/workflows/reminders.yml` calls `/api/cron/reminders` every hour. Vercel's own cron isn't used because the free plan only allows one run a day, which would ignore people's chosen times.
 
 Without VAPID keys nothing breaks: in-app reminders still work, and the server prints `[push] dev mode, not sent` instead of sending. For local testing, put the keys in `.env.local`.
+
+## Epic 6: Grocery list
+
+F41–F47 (SRS FR3.18, FR3.19, FR6.1). Screen: **Shopping List** in the sidebar (`/shopping`). The rules are in `src/lib/grocery.js` (no Firebase, unit-tested); reads and writes are in `src/lib/groceryStore.js`.
+
+- **Shared and personal lists** (F41): one list per kitchen that every member sees (`kitchens/{id}/grocery`), and a private list per person (`users/{uid}/grocery`) that works with any kitchen or none. Entries have an optional amount, a note and a priority mark.
+- **In-stock warning** (F42): adding something you already have shows the amount on hand and its date, e.g. "You already have 12 Eggs (best before 12 Dec)", with *Add anyway*. Expired batches don't count.
+- **Running low** (F43, FR3.18): set per item on the item page (**Running low at**). With no level set, the default is below one piece, or below 20% of a usual pack (Q18). Shown as a *Running low* badge on the item page and counted on Home.
+- **Always keep in stock** (F44, FR3.19): a staple goes on the kitchen list by itself when it runs low or is finished, once. If someone deletes it from the list, it stays off until the item is restocked. Settings are per kitchen in `kitchens/{id}/stock`.
+- **Suggestions** (F45): running low, finished (used up in the last 14 days, or a finished staple) and expired items, each with the reason. One tap adds it.
+- **Check off and add to the kitchen** (F46): tick things off while shopping. This works offline: the writes queue and sync later. *Add N to kitchen* puts the whole basket into the kitchen in one tap with the usual defaults (spot, unit, shelf life), then clears it from the list.
+- **Cost estimate** (F47): a rough PKR range from `src/lib/prices.js` (one usual pack of each catalogue item; team estimates for the PO to review), labelled as an estimate. Items without a price are counted, not guessed.
+- **Home** shows a Shopping list card with what's to buy and how much is running low.
+
+**Rules:** `firestore.rules` adds `grocery` and `stock` under each kitchen (members only) and `users/{uid}/grocery` (owner only), with every field validated. Tests: `npx vitest run tests/rules/grocery.test.js` with the Firestore emulator running. **Publish the updated rules** to the real project before deploying (Firebase console › Firestore › Rules, or `firebase deploy --only firestore:rules`), or the lists will be refused.
 
 ## Check your setup
 

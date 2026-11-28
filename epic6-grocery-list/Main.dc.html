@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FridgeWise – Shopping list</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&amp;family=Nunito:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#3D3533;text-decoration-color:#FF7F79;text-decoration-thickness:2px;text-underline-offset:3px}
+:focus-visible{outline:3px solid #3D3533;outline-offset:3px}
+.fw-btn{transition:transform .12s ease, box-shadow .12s ease}
+.fw-btn:active{transform:translateY(4px);box-shadow:none !important}
+@media (max-width: 900px){.fw-side{display:none !important}}
+</style>
+</helmet>
+<div style="box-sizing: border-box; min-height: 100vh; padding: 24px; display: flex; flex-wrap: wrap; gap: 32px; background: #FFF9F0; font-family: 'Nunito', system-ui, sans-serif; color: #3D3533">
+  <div class="fw-side" style="flex: 0 0 264px; display: flex">
+    <dc-import name="AppSidebar" active="shopping" hint-size="264px,852px"></dc-import>
+  </div>
+
+  <main style="flex: 999 1 560px; min-width: 0; max-width: 1080px; padding: 8px 8px 24px; display: flex; flex-direction: column; gap: 20px">
+    <h1 style="margin: 0; font-family: 'Baloo 2', 'Nunito', sans-serif; font-size: 40px; line-height: 1.1; font-weight: 800">Shopping list</h1>
+
+    <!-- F41: one shared list per kitchen, plus a private personal list. -->
+    <div role="tablist" aria-label="Which list" style="display: flex; gap: 4px; padding: 4px; max-width: 520px; border-radius: 999px; background: #F3ECE4">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="2">
+        <button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="flex: 1; height: 44px; border: none; border-radius: 999px; background: {{t.bg}}; font-family: inherit; font-size: 14px; font-weight: 800; color: #3D3533; cursor: pointer">{{t.label}}</button>
+      </sc-for>
+    </div>
+    <p style="margin: 0; font-size: 17px; color: #6B6663">{{lead}}</p>
+
+    <!-- F42: warn before adding something already in stock. -->
+    <section style="padding: 20px; border-radius: 24px; background: #FFFFFF; box-shadow: 0 12px 32px rgba(61, 53, 51, 0.06); display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end">
+        <label style="flex: 1 1 240px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; font-weight: 800">Add to the list
+          <span style="height: 56px; box-sizing: border-box; padding: 0 20px; border: 1.5px solid #898582; border-radius: 18px; display: flex; align-items: center; font-weight: 600">Eggs</span>
+        </label>
+        <label style="flex: 0 0 96px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; font-weight: 800">Amount
+          <span style="height: 56px; box-sizing: border-box; padding: 0 16px; border: 1.5px solid #898582; border-radius: 18px; display: flex; align-items: center; color: #6B6663; font-weight: 600">Any</span>
+        </label>
+        <button type="button" onClick="{{tryAdd}}" class="fw-btn" style="height: 56px; padding: 0 22px; border: none; border-radius: 999px; background: #FF7F79; box-shadow: 0 4px 0 #D9524C; font-family: inherit; font-size: 16px; font-weight: 800; color: #3D3533; cursor: pointer">+ Add</button>
+      </div>
+      <sc-if value="{{warn}}" hint-placeholder-val="{{true}}">
+        <div role="alert" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; background: #FFF3CC; font-size: 15px">
+          <span style="flex: 1 1 260px">You already have <strong>12 Eggs</strong> (best before 12 Dec) in Room 4B kitchen. Add it anyway?</span>
+          <button type="button" onClick="{{addAnyway}}" style="height: 44px; padding: 0 16px; border: none; border-radius: 999px; background: #FF7F79; font-family: inherit; font-weight: 800; cursor: pointer">Add anyway</button>
+          <button type="button" onClick="{{cancel}}" style="height: 44px; padding: 0 16px; border: 1.5px solid #898582; border-radius: 999px; background: #FFFFFF; font-family: inherit; font-weight: 800; cursor: pointer">Cancel</button>
+        </div>
+      </sc-if>
+    </section>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+      <section aria-labelledby="buy-h" style="flex: 1 1 460px; min-width: 0; padding: 24px; border-radius: 24px; background: #FFFFFF; box-shadow: 0 12px 32px rgba(61, 53, 51, 0.06); display: flex; flex-direction: column; gap: 8px">
+        <h2 id="buy-h" style="margin: 0; font-family: 'Baloo 2', 'Nunito', sans-serif; font-size: 24px; font-weight: 800">To buy · {{toBuyCount}}</h2>
+        <sc-for list="{{toBuy}}" as="e" hint-placeholder-count="4">
+          <div style="display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border-radius: 14px; border-top: 1.5px solid #F3ECE4; background: {{e.bg}}">
+            <button type="button" role="checkbox" aria-checked="false" aria-label="Tick off {{e.name}}" onClick="{{e.tick}}" style="flex-shrink: 0; width: 44px; height: 44px; border-radius: 14px; border: 2px solid #3D3533; background: #FFFFFF; cursor: pointer"></button>
+            <span style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 2px; padding-top: 2px">
+              <span style="font-size: 16px; font-weight: 800">{{e.name}} <span style="font-weight: 700; color: #6B6663">{{e.qty}}</span> {{e.flag}}</span>
+              <span style="font-size: 13px; font-weight: 600; color: #6B6663">{{e.meta}}</span>
+              <span style="font-size: 14px">{{e.note}}</span>
+            </span>
+            <span aria-hidden="true" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; font-size: 18px">{{e.star}}</span>
+          </div>
+        </sc-for>
+        <!-- F47: rough PKR range, clearly an estimate. -->
+        <p style="margin: 8px 0 0; font-size: 14px; color: #6B6663"><strong style="color: #3D3533">Estimate: about Rs 3,580–4,700</strong> · rough Pakistani shop prices, not exact.</p>
+      </section>
+
+      <div style="flex: 1 1 340px; max-width: 460px; display: flex; flex-direction: column; gap: 24px">
+        <!-- F46: check off while shopping (works offline), then add to the kitchen in one tap. -->
+        <section aria-labelledby="basket-h" style="padding: 24px; border-radius: 24px; background: #FFFFFF; box-shadow: 0 12px 32px rgba(61, 53, 51, 0.06); display: flex; flex-direction: column; gap: 8px">
+          <h2 id="basket-h" style="margin: 0; font-family: 'Baloo 2', 'Nunito', sans-serif; font-size: 24px; font-weight: 800">In the basket · {{basketCount}}</h2>
+          <sc-for list="{{basket}}" as="e" hint-placeholder-count="2">
+            <div style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; border-top: 1.5px solid #F3ECE4">
+              <span aria-hidden="true" style="width: 44px; height: 44px; border-radius: 14px; border: 2px solid #3D3533; background: #A8DDB5; display: flex; align-items: center; justify-content: center; font-weight: 800">✓</span>
+              <span style="font-size: 16px; font-weight: 800; text-decoration: line-through">{{e.name}}</span>
+            </div>
+          </sc-for>
+          <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px">
+            <button type="button" onClick="{{stock}}" class="fw-btn" style="height: 48px; padding: 0 20px; border: none; border-radius: 999px; background: #FF7F79; box-shadow: 0 4px 0 #D9524C; font-family: inherit; font-size: 15px; font-weight: 800; color: #3D3533; cursor: pointer">Add {{basketCount}} to Room 4B kitchen</button>
+            <button type="button" style="height: 48px; padding: 0 20px; border-radius: 999px; background: #FFFFFF; border: 1.5px solid #898582; font-family: inherit; font-size: 15px; font-weight: 800; color: #3D3533; cursor: pointer">Remove from list</button>
+          </div>
+        </section>
+
+        <!-- F45: suggestions with the reason shown. -->
+        <section aria-labelledby="ideas-h" style="padding: 24px; border-radius: 24px; background: #FFFFFF; box-shadow: 0 12px 32px rgba(61, 53, 51, 0.06); display: flex; flex-direction: column; gap: 8px">
+          <h2 id="ideas-h" style="margin: 0; font-family: 'Baloo 2', 'Nunito', sans-serif; font-size: 24px; font-weight: 800">Suggestions</h2>
+          <p style="margin: 0; font-size: 14px; color: #6B6663">From Room 4B kitchen: running low, finished or expired.</p>
+          <sc-for list="{{ideas}}" as="s" hint-placeholder-count="3">
+            <div style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; border-top: 1.5px solid #F3ECE4">
+              <span style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 2px">
+                <span style="font-size: 16px; font-weight: 800">{{s.name}}</span>
+                <span style="font-size: 13px; font-weight: 700; color: {{s.color}}">{{s.reason}}</span>
+              </span>
+              <button type="button" aria-label="Add {{s.name}} to the list" style="height: 44px; padding: 0 16px; border-radius: 999px; background: #FFFFFF; border: 1.5px solid #898582; font-family: inherit; font-size: 14px; font-weight: 800; cursor: pointer">+ Add</button>
+            </div>
+          </sc-for>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1250}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const tab = st.tab || 'kitchen';
+    const ticked = st.ticked || { bread: true, onions: true };
+    const all = [
+      { id: 'salt', name: 'Salt', qty: '', meta: 'Staple · running low · added automatically', note: '', priority: false },
+      { id: 'oil', name: 'Cooking oil', qty: '· 5 L', meta: 'added by Ali', note: '“The Dalda one, not Sufi”', priority: true },
+      { id: 'milk', name: 'Milk', qty: '· 2 L', meta: 'Expired · added by you', note: '', priority: false },
+      { id: 'atta', name: 'Atta (wheat flour)', qty: '· 10 kg', meta: 'added by Maryam', note: '', priority: false },
+      { id: 'bread', name: 'Bread', qty: '', meta: '', note: '', priority: false },
+      { id: 'onions', name: 'Onions', qty: '· 1 kg', meta: '', note: '', priority: false }
+    ];
+    const extra = st.eggs ? [{ id: 'eggs', name: 'Eggs', qty: '', meta: 'added by you', note: '', priority: false }] : [];
+    const list = [...all, ...extra];
+    const toBuy = list.filter((e) => !ticked[e.id]).sort((a, b) => b.priority - a.priority).map((e) => Object.assign({}, e, {
+      flag: e.priority ? '· Priority' : '', star: e.priority ? '★' : '☆', bg: e.priority ? '#FFF9E6' : 'transparent',
+      tick: () => this.setState({ ticked: Object.assign({}, ticked, { [e.id]: true }) })
+    }));
+    const basket = list.filter((e) => ticked[e.id]);
+    return {
+      tabs: [['kitchen', 'Room 4B kitchen · shared'], ['mine', 'My list · private']].map(([id, label]) => ({
+        label, on: String(tab === id), bg: tab === id ? '#FFFFFF' : 'transparent', pick: () => this.setState({ tab: id })
+      })),
+      lead: tab === 'kitchen' ? 'Everyone in Room 4B kitchen sees this list. ' + toBuy.length + ' things to buy, ' + basket.length + ' in the basket.' : 'Only you can see this list.',
+      warn: !!st.warn,
+      tryAdd: () => this.setState({ warn: true }),
+      addAnyway: () => this.setState({ warn: false, eggs: true }),
+      cancel: () => this.setState({ warn: false }),
+      toBuy, toBuyCount: toBuy.length,
+      basket, basketCount: basket.length,
+      stock: () => this.setState({ ticked: {} }),
+      ideas: [
+        { name: 'Basmati rice', reason: 'Running low', color: '#6B6663' },
+        { name: 'Ketchup', reason: 'Finished recently', color: '#6B6663' },
+        { name: 'Yoghurt', reason: 'Expired 26 Nov', color: '#8E2C26' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

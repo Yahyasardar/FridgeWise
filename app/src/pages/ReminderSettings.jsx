@@ -84,7 +84,7 @@ export function ReminderSettings() {
             checked={s.weekly} onChange={(v) => save({ weekly: v, weeklyAuto: false })} />
           <Switch id="sw-urgent" label="Urgent same-day alert" hint="One alert for everything that expires today."
             checked={s.urgent} onChange={(v) => save({ urgent: v })} />
-          <Switch id="sw-low" label="Low-stock alerts" hint="Only for items you mark “Alert me when it runs low” on the item page."
+          <Switch id="sw-low" label="Low-stock alerts" hint="Only for items marked “Always keep in stock” or given a running-low level on the item page."
             checked={s.lowStock} onChange={(v) => save({ lowStock: v })} />
         </section>
       </div>

@@ -91,6 +91,41 @@ service cloud.firestore {
         && d.addedBy is string;
     }
 
+    // ---------- Epic 6: grocery lists (F41–F47) ----------
+
+    function optString(d, k, max) {
+      return !(k in d) || d[k] == null || (d[k] is string && d[k].size() <= max);
+    }
+
+    // One grocery-list entry (src/lib/grocery.js).
+    function validGrocery(d) {
+      return d.keys().hasOnly(['name', 'nameKey', 'catalogId', 'amount', 'unit', 'note', 'priority', 'checked',
+                               'checkedBy', 'checkedAt', 'auto', 'reason', 'addedBy', 'addedByName', 'addedAt', 'updatedAt'])
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 60
+        && d.nameKey is string && d.nameKey.size() <= 100
+        && (!('amount' in d) || d.amount == null || (d.amount is number && d.amount >= 0 && d.amount < 1000000))
+        && (!('unit' in d) || d.unit == null || d.unit in ['g', 'ml', 'pieces'])
+        && optString(d, 'note', 200)
+        && (!('priority' in d) || d.priority is bool)
+        && d.checked is bool
+        && (!('auto' in d) || d.auto == null || d.auto in ['staple', 'suggestion'])
+        && optString(d, 'reason', 80)
+        && optString(d, 'catalogId', 40)
+        && d.addedBy is string;
+    }
+
+    // Per-item stock settings: threshold (FR3.18) and staple flag (FR3.19).
+    function validStock(d) {
+      return d.keys().hasOnly(['name', 'nameKey', 'staple', 'lowAt', 'unit', 'listedFor', 'setBy', 'setByName', 'updatedAt'])
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 60
+        && d.nameKey is string && d.nameKey.size() <= 100
+        && (!('staple' in d) || d.staple is bool)
+        && (!('lowAt' in d) || d.lowAt == null || (d.lowAt is number && d.lowAt >= 0 && d.lowAt < 1000000))
+        && (!('unit' in d) || d.unit == null || d.unit in ['g', 'ml', 'pieces'])
+        && (!('listedFor' in d) || d.listedFor in ['low', 'finished'])
+        && d.setBy is string;
+    }
+
     match /kitchens/{kitchenId} {
       // Works for single reads and for the "my kitchens" query, which must
       // filter on memberIds array-contains the user's uid (F07).
@@ -137,6 +172,24 @@ service cloud.firestore {
         allow update: if false;
       }
 
+      // Epic 6 (F41, F46): the kitchen's shared grocery list. Every member
+      // can add, edit, check off and remove entries.
+      match /grocery/{entryId} {
+        allow read: if isMember(kitchenId);
+        allow create: if isMember(kitchenId) && validGrocery(request.resource.data)
+          && request.resource.data.addedBy == request.auth.uid;
+        allow update: if isMember(kitchenId) && validGrocery(request.resource.data)
+          && request.resource.data.addedBy == resource.data.addedBy;
+        allow delete: if isMember(kitchenId);
+      }
+
+      // Epic 6 (F43, F44): per-item low-stock level and "always keep in stock".
+      match /stock/{key} {
+        allow read: if isMember(kitchenId);
+        allow create, update: if isMember(kitchenId) && validStock(request.resource.data);
+        allow delete: if isMember(kitchenId);
+      }
+
       // kitchens/{id}/private/* (current invite code) is server only:
       // no rule matches it, so it is denied.
     }
@@ -157,6 +210,13 @@ service cloud.firestore {
       // F15/F16: what this person adds and how often, and their own custom items.
       match /myItems/{key} {
         allow read, write: if isOwner(uid);
+      }
+
+      // Epic 6 (F41): a personal grocery list only its owner can see.
+      match /grocery/{entryId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validGrocery(request.resource.data)
+          && request.resource.data.addedBy == uid;
       }
     }
 

@@ -1,7 +1,7 @@
 // Epic 5: reminder rules (F35–F40, SRS FR5.1–FR5.3).
 import { describe, it, expect } from 'vitest';
 import {
-  settingsOf, buildReminders, summaryMessage, urgentMessage, lowStockMessage, stockState,
+  settingsOf, buildReminders, summaryMessage, urgentMessage, lowStockMessage,
   snoozeEntry, canSnooze, dueNow, localNow, daysBetween, addDays, leadFor
 } from '../../src/lib/notifications.js';
 import { CATALOG } from '../../src/lib/catalog.js';
@@ -11,8 +11,8 @@ const item = (id, name, category, days, extra = {}) => ({
   id, name, nameKey: name.toLowerCase(), category, mode: 'amount', amount: 1000, unit: 'g',
   expiry: days === null ? null : addDays(TODAY, days), addedBy: 'me', ownerId: 'me', shared: false, ...extra
 });
-const run = (items, notifications = {}, uid = 'me') => buildReminders({
-  uid, kitchens: [{ id: 'k1', name: 'Hostel B', items }], settings: settingsOf({ notifications }), today: TODAY, catalog: CATALOG
+const run = (items, notifications = {}, uid = 'me', stock = []) => buildReminders({
+  uid, kitchens: [{ id: 'k1', name: 'Hostel B', items, stock }], settings: settingsOf({ notifications }), today: TODAY, catalog: CATALOG
 });
 
 describe('defaults (SRS settings table)', () => {
@@ -91,19 +91,24 @@ describe('messages', () => {
 });
 
 describe('low stock (F40, FR5.3)', () => {
-  it('only for staples', () => {
-    const rice = item('r', 'Basmati rice', 'Grains & rice', 30, { amount: 500 });
-    expect(run([rice]).low).toHaveLength(0);
-    const r = run([rice], { staples: { 'k1:basmati rice': true } });
+  const rice = () => item('r', 'Basmati rice', 'Grains & rice', 30, { amount: 500 });
+  it('only for staples and items with a threshold', () => {
+    expect(run([rice()]).low).toHaveLength(0);
+    const r = run([rice()], {}, 'me', [{ nameKey: 'basmati rice', name: 'Basmati rice', staple: true, setBy: 'me' }]);
     expect(r.low).toEqual([expect.objectContaining({ name: 'Basmati rice', state: 'low' })]);
     expect(lowStockMessage(r.low).title).toBe('Running low: Basmati rice');
+    const t = run([rice()], {}, 'me', [{ nameKey: 'basmati rice', name: 'Basmati rice', staple: false, lowAt: 400, unit: 'g', setBy: 'me' }]);
+    expect(t.low).toHaveLength(0);
   });
-  it('finished when nothing is left; level Low counts as low', () => {
-    expect(stockState([], 'milk', CATALOG)).toBe('finished');
-    expect(stockState([{ mode: 'level', level: 'low' }], 'atta', CATALOG)).toBe('low');
-    expect(stockState([{ mode: 'level', level: 'half' }], 'atta', CATALOG)).toBeNull();
-    expect(stockState([{ mode: 'amount', amount: 0.5, unit: 'pieces' }], 'eggs', CATALOG)).toBe('low');
-    expect(stockState([{ mode: 'amount', amount: 6, unit: 'pieces' }], 'eggs', CATALOG)).toBeNull();
+  it('goes to whoever set it up, or members who opted in (F37)', () => {
+    const stock = [{ nameKey: 'basmati rice', name: 'Basmati rice', staple: true, setBy: 'ali' }];
+    expect(run([rice()], {}, 'me', stock).low).toHaveLength(0);
+    expect(run([rice()], { sharedKitchens: { k1: true } }, 'me', stock).low).toHaveLength(1);
+  });
+  it('a finished staple is reported as finished', () => {
+    const r = run([], {}, 'me', [{ nameKey: 'salt', name: 'Salt', staple: true, setBy: 'me' }]);
+    expect(r.low).toEqual([expect.objectContaining({ name: 'Salt', state: 'finished' })]);
+    expect(lowStockMessage(r.low).title).toBe('Finished: Salt');
   });
 });
 

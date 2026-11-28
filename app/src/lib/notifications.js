@@ -11,13 +11,13 @@
 //   tz                           IANA time zone of their device
 //   leadDays { [category]: n }   per-category lead times (Q26)
 //   sharedKitchens { [kitchenId]: true }  opted in to shared-item reminders (F37)
-//   staples { ['kitchenId:nameKey']: true }  low-stock alerts for these (F40)
 //   snoozed { [itemId]: { until: 'YYYY-MM-DD', count } }  (F39)
 //   dismissed { [itemId]: 'YYYY-MM-DD' }  the expiry date that was dismissed
 //   ignoredWeeks, weekly, lastOpened  weekly back-off (F39, Q31)
 // Server-only bookkeeping (lastSummary, lastUrgent, lowAlerted, ignoredDays)
 // sits in the same map.
 import { LEAD_DAYS, DEFAULT_LEAD_DAYS } from './expiry.js';
+import { lowState } from './grocery.js';
 
 export const TIME_CHOICES = { morning: '09:00', evening: '19:00' };
 export const MAX_SNOOZES = 3;                 // Q30: 1 day, up to 3 times
@@ -36,7 +36,6 @@ export function settingsOf(profile) {
     tz: n.tz || DEFAULT_TZ,
     leadDays: n.leadDays || {},
     sharedKitchens: n.sharedKitchens || {},
-    staples: n.staples || {},
     snoozed: n.snoozed || {},
     dismissed: n.dismissed || {},
     weekly: !!n.weekly,
@@ -106,39 +105,20 @@ export function buildReminders({ uid, kitchens, settings, today, catalog }) {
       soon.push(entry);
       if (days === 0) dueToday.push(entry);
     }
-    // F40: low-stock alerts only for items marked as staples (FR5.3).
-    for (const key of Object.keys(settings.staples)) {
-      if (!settings.staples[key]) continue;
-      const i = key.indexOf(':'); const kid = key.slice(0, i); const nk = key.slice(i + 1);
-      if (kid !== k.id) continue;
-      const batches = k.items.filter((it) => it.nameKey === nk && (!it.expiry || daysBetween(today, it.expiry) >= 0));
-      const state = stockState(batches, nk, catalog);
-      if (state) low.push({ key, kitchenId: k.id, kitchenName: k.name, name: (batches[0] && batches[0].name) || nameFromKey(nk, catalog), state });
+    // F40 / FR5.3: low-stock alerts only for staples and items with a
+    // threshold (kitchens/{id}/stock, Epic 6). They go to whoever set it up,
+    // and to members who opted in to shared reminders for that kitchen.
+    for (const s of k.stock || []) {
+      const hasThreshold = s.lowAt !== null && s.lowAt !== undefined;
+      if (!s.staple && !hasThreshold) continue;
+      if (s.setBy !== uid && !settings.sharedKitchens[k.id]) continue;
+      const batches = k.items.filter((it) => it.nameKey === s.nameKey && (!it.expiry || daysBetween(today, it.expiry) >= 0));
+      const state = lowState(batches, s.nameKey, catalog, s);
+      if (state) low.push({ key: `${k.id}:${s.nameKey}`, kitchenId: k.id, kitchenName: k.name, name: (batches[0] && batches[0].name) || s.name, state });
     }
   }
   soon.sort((a, b) => a.days - b.days || a.name.localeCompare(b.name));
   return { soon, dueToday, low };
-}
-
-const nameFromKey = (nk, catalog) => {
-  const c = (catalog || []).find((x) => x.name.toLowerCase() === nk);
-  return c ? c.name : nk.replace(/\b\w/g, (m) => m.toUpperCase());
-};
-
-// 'finished' | 'low' | null. Q18: below one unit, or below 20 percent of the
-// typical amount (the catalogue's default pack size).
-export function stockState(batches, nk, catalog) {
-  if (!batches.length) return 'finished';
-  if (batches.some((b) => b.mode === 'level')) {
-    return batches.every((b) => b.mode !== 'level' || b.level === 'low') && batches.every((b) => b.mode === 'level') ? 'low' : null;
-  }
-  const total = batches.reduce((s, b) => s + (Number(b.amount) || 0), 0);
-  if (total <= 0) return 'finished';
-  const unit = batches[0].unit;
-  if (unit === 'pieces' && total < 1) return 'low';
-  const c = (catalog || []).find((x) => x.name.toLowerCase() === nk);
-  if (c && c.unit === unit && c.amount && total < c.amount * 0.2) return 'low';
-  return null;
 }
 
 // ---------- wording ----------

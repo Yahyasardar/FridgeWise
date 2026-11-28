@@ -23,7 +23,7 @@ const NAV = [
   { to: '/kitchen', label: 'My Kitchen', icon: <FridgeIcon size={22} sw={2} /> },
   { to: '/kitchen/expiry', label: 'Expiry Tracker', icon: <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2" /><path d="M10 2h4" /></svg> },
   { to: '/soon/recipes', label: 'Discover Recipes', icon: <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 13.9A4 4 0 0 1 7.4 6a5 5 0 0 1 9.2 0A4 4 0 0 1 18 13.9V21H6z" /><path d="M6 17h12" /></svg> },
-  { to: '/soon/shopping', label: 'Shopping List', icon: <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="8" cy="20.5" r="1.5" /><circle cx="18" cy="20.5" r="1.5" /><path d="M2 3h2.5l2.6 12.2a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 2-1.5L21.5 8H5.6" /></svg> },
+  { to: '/shopping', label: 'Shopping List', icon: <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="8" cy="20.5" r="1.5" /><circle cx="18" cy="20.5" r="1.5" /><path d="M2 3h2.5l2.6 12.2a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 2-1.5L21.5 8H5.6" /></svg> },
   { to: '/settings', label: 'Profile & Settings', icon: <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg> }
 ];
 
@@ -91,7 +91,7 @@ export function AppLayout({ children }) {
 const BOTTOM = [
   { to: '/home', label: 'Home', icon: NAV[0].icon },
   { to: '/kitchen', label: 'Kitchen', icon: NAV[1].icon },
-  { to: '/soon/shopping', label: 'Grocery', icon: NAV[4].icon },
+  { to: '/shopping', label: 'Grocery', icon: NAV[4].icon },
   { to: '/soon/recipes', label: 'Recipes', icon: NAV[3].icon },
   { to: '/settings', label: 'Me', icon: NAV[5].icon }
 ];
