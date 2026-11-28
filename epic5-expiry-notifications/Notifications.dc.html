@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FridgeWise – Push notifications</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&amp;family=Nunito:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+:focus-visible{outline:3px solid #3D3533;outline-offset:3px}
+</style>
+</helmet>
+<!-- What arrives on the phone (FR5.1, Q27): at most one summary a day (F35),
+     one urgent alert for items expiring today (F36), and low-stock alerts for
+     staples only (F40, FR5.3). Summary and urgent carry Snooze 1 day / Dismiss (F39). -->
+<div style="box-sizing: border-box; min-height: 100vh; padding: 40px 24px; display: flex; flex-wrap: wrap; justify-content: center; gap: 40px; background: #FFF9F0; font-family: 'Nunito', system-ui, sans-serif; color: #3D3533">
+  <div style="box-sizing: border-box; width: 360px; padding: 56px 16px 32px; border-radius: 44px; background: linear-gradient(160deg, #3D3533, #6B6663); display: flex; flex-direction: column; gap: 12px">
+    <p style="margin: 0 0 18px; text-align: center; font-family: 'Baloo 2', 'Nunito', sans-serif; font-size: 56px; line-height: 1; font-weight: 700; color: #FFFFFF">9:00</p>
+    <sc-for list="{{notes}}" as="n" hint-placeholder-count="3">
+      <div style="padding: 12px 14px; border-radius: 20px; background: rgba(255, 249, 240, 0.94); display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; color: #6B6663">
+          <span aria-hidden="true" style="width: 20px; height: 20px; border-radius: 6px; background: #FF7F79"></span>FRIDGEWISE · {{n.time}}
+        </div>
+        <span style="font-size: 15px; font-weight: 800">{{n.title}}</span>
+        <span style="font-size: 14px; line-height: 1.4">{{n.body}}</span>
+        <sc-if value="{{n.actions}}" hint-placeholder-val="{{true}}">
+          <div style="display: flex; gap: 8px; margin-top: 4px">
+            <span style="flex: 1; height: 36px; border-radius: 12px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800">Snooze 1 day</span>
+            <span style="flex: 1; height: 36px; border-radius: 12px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800">Dismiss</span>
+          </div>
+        </sc-if>
+      </div>
+    </sc-for>
+  </div>
+
+  <section style="max-width: 420px; display: flex; flex-direction: column; gap: 14px">
+    <h1 style="margin: 0; font-family: 'Baloo 2', 'Nunito', sans-serif; font-size: 34px; font-weight: 800">What gets sent</h1>
+    <sc-for list="{{rules}}" as="r" hint-placeholder-count="4">
+      <div style="padding: 16px 18px; border-radius: 20px; background: #FFFFFF; box-shadow: 0 12px 32px rgba(61, 53, 51, 0.06)">
+        <strong style="font-size: 16px">{{r.title}}</strong>
+        <p style="margin: 4px 0 0; font-size: 15px; line-height: 1.5; color: #6B6663">{{r.text}}</p>
+      </div>
+    </sc-for>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1000,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      notes: [
+        { time: 'now', title: 'Use today: Chicken', body: 'It expires today.', actions: true },
+        { time: 'now', title: '4 items to use soon', body: 'Chicken today · Yoghurt tomorrow · Tomatoes in 3 days · Basmati rice in 6 days', actions: true },
+        { time: 'now', title: 'Running low: Cooking oil', body: 'Add it to your shopping list.', actions: false }
+      ],
+      rules: [
+        { title: 'Daily summary (F35)', text: 'One a day at the time you pick (9am by default), only for items inside their reminder window. Tapping it opens the Expiry tracker.' },
+        { title: 'Urgent alert (F36)', text: 'One extra alert when something expires today. Stays on screen until you act on it.' },
+        { title: 'Who gets it (F37)', text: 'The person who added the item, plus members who turned on shared-item reminders for that kitchen.' },
+        { title: 'Snooze and back-off (F39)', text: 'Snooze moves it to tomorrow, up to 3 times. After 3 weeks of unopened summaries you get one a week instead.' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

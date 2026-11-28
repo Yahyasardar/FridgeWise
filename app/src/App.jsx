@@ -16,6 +16,7 @@ import { InventoryHome, AddItem, QuickAdd } from './pages/InventoryPages';
 import { NewItem, EditItem, ItemDetail, RecentlyRemoved } from './pages/ItemPages';
 import { KitchenSettings } from './pages/KitchenSettings';
 import { ExpiryTracker } from './pages/ExpiryTracker';
+import { ReminderSettings } from './pages/ReminderSettings';
 
 function Splash() {
   return <div className="splash" role="status" aria-label="Loading"><span className="spinner" /></div>;
@@ -75,6 +76,8 @@ export default function App() {
         <Route path="/settings" element={<Private><Settings /></Private>} />
         <Route path="/settings/password" element={<Private><ChangePassword /></Private>} />
         <Route path="/settings/preferences" element={<Private><Preferences /></Private>} />
+        {/* Epic 5: expiry notifications */}
+        <Route path="/settings/reminders" element={<Private><ReminderSettings /></Private>} />
         <Route path="/soon/:section" element={<Private><Soon /></Private>} />
 
         {/* Epic 2: kitchens */}

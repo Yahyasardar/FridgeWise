@@ -18,6 +18,8 @@ import { UNITS, STEP, START, LEVELS, LEVEL_LABEL, toBase, fromBase, entryUnit, s
 import { WithKitchen } from './KitchenPages';
 import { daysLeft } from '../lib/dates';
 import { passedAdvice } from '../lib/expiry';
+import { saveNotif } from '../lib/reminders';
+import { Switch } from './ReminderSettings';
 
 const itemLink = (key) => `/kitchen/items/${encodeURIComponent(key)}`;
 const EditGlyph = (p) => <Svg sw={2.2} size={18} {...p}><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></Svg>;
@@ -388,6 +390,13 @@ function ItemDetailBody() {
         </p>
       )}
       <Link to="/kitchen/removed" style={{ alignSelf: 'flex-start', marginTop: 12, fontSize: 14 }}>Recently removed</Link>
+      {/* Epic 5 (F40): low-stock alerts only for items marked like this (FR5.3). */}
+      <div style={{ marginTop: 12, maxWidth: 520 }}>
+        <Switch id="staple" label="Alert me when it runs low"
+          hint="Below 20% of a usual pack, below one piece, level set to Low, or finished."
+          checked={!!(profile?.notifications?.staples || {})[`${active.id}:${first.nameKey || nameKey(first.name)}`]}
+          onChange={(v) => saveNotif(user.uid, { [`staples.${active.id}:${first.nameKey || nameKey(first.name)}`]: v || undefined }).catch((err) => setError(friendlyError(err)))} />
+      </div>
 
       <div style={{ marginTop: 28, display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'flex-start' }}>
         <section aria-labelledby="b-h" className="card" style={{ flex: '1 1 420px', minWidth: 0, padding: 28, display: 'flex', flexDirection: 'column', gap: 16 }}>

@@ -8,6 +8,7 @@ import { watchActivity } from '../lib/kitchens';
 import { groupItems } from '../lib/items';
 import { useItems, useMembers } from '../kitchen/itemUi';
 import { useExpiryGroups, SoonGrid } from '../kitchen/expiryUi';
+import { ReminderBar } from '../kitchen/ReminderBar';
 import { KitchenTile, kitchenMeta, Avatar, plural, toDate, timeAgo, PlusGlyph, UserPlusGlyph, Svg } from '../kitchen/kitchenUi';
 
 const ListGlyph = (p) => <Svg sw={2.2} size={18} {...p}><path d="M9 6h11" /><path d="M9 12h11" /><path d="M9 18h11" /><path d="M4 6h.01" /><path d="M4 12h.01" /><path d="M4 18h.01" /></Svg>;
@@ -46,6 +47,9 @@ export default function HomeDashboard() {
             : expired ? `${plural(expired, 'thing')} already past ${expired === 1 ? 'its' : 'their'} date.`
               : groups.length ? 'Nothing is about to expire. Nice.' : 'Your kitchen is empty. Add what you have to get started.'}
       </p>
+
+      {/* Epic 5: today's reminders, with snooze and dismiss (F34, F39). */}
+      <div style={{ marginTop: 20 }}><ReminderBar kitchen={active} items={items} /></div>
 
       <section aria-labelledby="home-kitchens" style={{ marginTop: 24, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <h2 id="home-kitchens" className="feed-day" style={{ margin: 0 }}>{kitchens.length > 1 ? `Your kitchens (${kitchens.length})` : 'Your kitchen'}</h2>

@@ -6,6 +6,7 @@ import { useKitchens } from '../kitchen/KitchenProvider';
 import { KitchenLayout } from '../kitchen/KitchenLayout';
 import { useItems, useMembers, ExpiryBadge, OwnerBadge, dateLine } from '../kitchen/itemUi';
 import { useExpiryGroups, SoonGrid, ExpiredSection, itemHref } from '../kitchen/expiryUi';
+import { ReminderBar } from '../kitchen/ReminderBar';
 import { plural } from '../kitchen/kitchenUi';
 import { leadDaysFor } from '../lib/expiry';
 import { CATEGORIES } from '../lib/catalog';
@@ -42,6 +43,8 @@ function Body() {
             : [ex.expired.length && `${ex.expired.length} expired`, `${ex.soon.length} to use soon`, `${ex.fresh.length} later`, ex.none.length && `${ex.none.length} with no date`].filter(Boolean).join(' · ')}
         </p>
       </div>
+
+      <ReminderBar kitchen={active} items={items} />
 
       <ExpiredSection groups={ex.expired} kitchen={active} members={members} shared={shared} />
 
@@ -81,8 +84,8 @@ function DateList({ id, title, hint, empty, groups, members, shared }) {
   );
 }
 
-// How early each category counts as "use soon" (SRS FR5.1). Changing these
-// comes with the reminder settings in Epic 5.
+// How early each category counts as "use soon" (SRS FR5.1). Each person can
+// change these in Settings > Reminders (Epic 5, F38).
 function Windows({ overrides }) {
   const by = {};
   for (const c of CATEGORIES) {

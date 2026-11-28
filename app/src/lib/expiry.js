@@ -13,7 +13,7 @@
 // everything else. People will be able to change these per category with the
 // notification settings (Epic 5); pass their choices as `overrides`
 // ({ [category]: days }).
-import { daysLeft, byExpiry } from './dates';
+import { daysLeft, byExpiry } from './dates.js';
 
 export const DEFAULT_LEAD_DAYS = 3;
 
