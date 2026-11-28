@@ -14,6 +14,7 @@ import { CATALOG, searchCatalog, closest, nameKey } from '../lib/catalog';
 import { addItem, addMany, undoAdd, defaultsFor, groupItems, byExpiry, watchMyItems } from '../lib/items';
 import { formatAmount, LEVEL_LABEL } from '../lib/units';
 import { WithKitchen } from './KitchenPages';
+import { useExpiryGroups, SoonGrid, ExpiredSection } from '../kitchen/expiryUi';
 
 export const itemLink = (g) => `/kitchen/items/${encodeURIComponent(g.key)}`;
 
@@ -53,21 +54,27 @@ function InventoryBody() {
   const members = useMembers(active.id);
   const [loc, setLoc] = useState('all');
   const [own, setOwn] = useState('all');
+  const [state, setState] = useState('all');
   const spots = active.locations && active.locations.length ? active.locations : ['Fridge', 'Pantry', 'Cupboard'];
-  const groups = useMemo(() => groupItems(items || []), [items]);
+  const all = useMemo(() => groupItems(items || []), [items]);
   const shared = active.type === 'shared';
 
-  // F33 (simple version until Epic 4): expired or expiring within 3 days, soonest first.
-  const soon = groups.filter((g) => { const d = expiryInfo(g.expiry).d; return d !== null && d <= 3; }).sort((a, b) => byExpiry(a, b));
+  // Epic 4: expired batches get their own section and are left out of the
+  // stock view (F32); "Use these soon" follows each category's reminder window (F33).
+  const ex = useExpiryGroups(items);
+  const groups = ex.inStock;
+  const soon = ex.soon;
+  const stateOf = (g) => { const k = (x) => x.key === g.key; return ex.soon.some(k) ? 'soon' : ex.fresh.some(k) ? 'fresh' : 'none'; };
   const others = members.filter((m) => m.id !== user.uid);
   const filtered = groups.filter((g) => (loc === 'all' || g.location === loc)
+    && (state === 'all' || stateOf(g) === state)
     && (own === 'all' || (own === 'shared' ? g.shared : own === 'mine' ? (!g.shared && g.ownerId === user.uid) : (!g.shared && g.ownerId === own))));
   const extraSpots = [...new Set(groups.map((g) => g.location))].filter((s) => !spots.includes(s));
   const sections = [...spots, ...extraSpots].map((s) => ({ spot: s, list: filtered.filter((g) => g.location === s).sort(byExpiry) })).filter((s) => s.list.length);
 
   if (!items) return <div role="status" aria-label="Loading" style={{ padding: 48, display: 'flex', justifyContent: 'center' }}><span className="spinner" /></div>;
 
-  if (!groups.length) {
+  if (!all.length) {
     return (
       <section className="card" style={{ marginTop: 28, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 12 }}>
         <h1 className="h2" style={{ fontSize: 32 }}>Nothing in {active.name} yet</h1>
@@ -88,27 +95,17 @@ function InventoryBody() {
             <span aria-hidden="true" className="ktile sm" style={{ background: 'var(--coral-tint)' }}><ClockGlyph /></span>Use these soon
           </h1>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <Link to="/soon/shopping" className="pill" style={{ textDecoration: 'none', fontWeight: 800, fontSize: 14 }}><CartGlyph /> Grocery list</Link>
-            <Link to="/soon/recipes" className="pill" style={{ textDecoration: 'none', fontWeight: 800, fontSize: 14 }}><ChefGlyph /> Recipes for these</Link>
+            <Link to="/kitchen/expiry" className="pill" style={{ textDecoration: 'none', fontWeight: 800, fontSize: 14 }}><ClockGlyph size={18} /> Expiry tracker</Link>
+            <Link to="/shopping" className="pill" style={{ textDecoration: 'none', fontWeight: 800, fontSize: 14 }}><CartGlyph /> Grocery list</Link>
+            <Link to="/recipes" className="pill" style={{ textDecoration: 'none', fontWeight: 800, fontSize: 14 }}><ChefGlyph /> Recipes for these</Link>
           </div>
         </div>
         {soon.length === 0 ? (
           <p className="small" style={{ margin: 0, fontSize: 15 }}>Nothing is about to expire. Nice.</p>
-        ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 12 }}>
-            {soon.map((g) => (
-              <Link key={g.key} to={itemLink(g)} className="soon-card">
-                <ExpiryBadge expiry={g.expiry} />
-                <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <span style={{ fontSize: 17, fontWeight: 800 }}>{g.name}</span>
-                  <span style={{ fontSize: 13, color: 'var(--muted)', fontWeight: 600 }}>{g.mode === 'level' ? LEVEL_LABEL[g.level] : formatAmount({ mode: 'amount', amount: g.total, unit: g.unit, noun: g.noun })} · {g.location}</span>
-                </span>
-                {shared && <OwnerBadge item={g.first} members={members} />}
-              </Link>
-            ))}
-          </div>
-        )}
+        ) : <SoonGrid groups={soon} members={members} shared={shared} />}
       </section>
+
+      <ExpiredSection groups={ex.expired} kitchen={active} members={members} shared={shared} />
 
       <section aria-labelledby="inv-h" className="card" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
@@ -119,6 +116,11 @@ function InventoryBody() {
           <div role="tablist" aria-label="Storage" className="seg" style={{ flexWrap: 'wrap', borderRadius: 24 }}>
             {[['all', `All ${groups.length}`], ...spots.map((s) => [s, `${s} ${groups.filter((g) => g.location === s).length}`])].map(([id, label]) => (
               <button key={id} type="button" role="tab" aria-selected={loc === id} aria-checked={loc === id} style={{ flex: 'none', height: 40, padding: '0 16px', fontSize: 14 }} onClick={() => setLoc(id)}>{label}</button>
+            ))}
+          </div>
+          <div role="group" aria-label="Expiry" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {[['all', 'Any date'], ['soon', `Use soon ${ex.soon.length}`], ['fresh', 'Fresh'], ['none', 'No date']].map(([id, label]) => (
+              <button key={id} type="button" className="filter-btn" style={{ height: 40, padding: '0 14px' }} aria-pressed={state === id} onClick={() => setState(id)}>{label}</button>
             ))}
           </div>
           {shared && (

@@ -1,5 +1,6 @@
 import { doc, updateDoc, serverTimestamp, runTransaction } from 'firebase/firestore';
 import { db } from '../firebase';
+import { queued } from './sync';
 
 export const ALLERGENS = ['Peanuts', 'Tree nuts', 'Milk', 'Eggs', 'Wheat / gluten', 'Soy', 'Fish', 'Shellfish', 'Sesame'];
 
@@ -36,5 +37,5 @@ export function ensureProfile(user) {
 }
 
 export function saveProfile(uid, changes) {
-  return updateDoc(profileRef(uid), { ...changes, updatedAt: serverTimestamp() });
+  return queued(updateDoc(profileRef(uid), { ...changes, updatedAt: serverTimestamp() }), 'Saving your profile');
 }

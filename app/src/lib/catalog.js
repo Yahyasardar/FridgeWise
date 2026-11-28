@@ -9,7 +9,7 @@
 export const CATEGORIES = [
   'Dairy & eggs', 'Meat & fish', 'Vegetables', 'Fruit', 'Herbs', 'Bread & bakery',
   'Grains & rice', 'Lentils & beans', 'Flour & baking', 'Spices', 'Oils & ghee',
-  'Sauces & condiments', 'Tea & coffee', 'Drinks', 'Snacks & sweets', 'Frozen', 'Other'
+  'Sauces & condiments', 'Tea & coffee', 'Drinks', 'Snacks & sweets', 'Frozen', 'Leftovers', 'Other'
 ];
 
 // [id, name, also known as, category, spot, amount, unit, noun, shelf days, track by level, date type]

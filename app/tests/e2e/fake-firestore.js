@@ -68,6 +68,10 @@ export const where = () => ({});
 export const orderBy = () => ({});
 export const limit = () => ({});
 export const increment = (n) => n;
+// Epics 5–7 use these too.
+export const deleteField = () => undefined;
+export async function deleteDoc(ref) { const all = load(); delete all[ref.path]; store(all); notify(ref.path); }
+export const waitForPendingWrites = async () => {};
 export const writeBatch = () => {
   const ops = [];
   return {

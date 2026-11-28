@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FridgeWise – Reminders</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&amp;family=Nunito:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#3D3533;text-decoration-color:#FF7F79;text-decoration-thickness:2px;text-underline-offset:3px}a:hover{color:#000000}
+:focus-visible{outline:3px solid #3D3533;outline-offset:3px}
+.fw-btn{transition:transform .12s ease, box-shadow .12s ease}
+.fw-btn:active{transform:translateY(4px);box-shadow:none !important}
+@media (max-width: 900px){.fw-side{display:none !important}}
+</style>
+</helmet>
+<div style="box-sizing: border-box; min-height: 100vh; padding: 24px; display: flex; flex-wrap: wrap; gap: 32px; background: #FFF9F0; font-family: 'Nunito', system-ui, sans-serif; color: #3D3533">
+  <div class="fw-side" style="flex: 0 0 264px; display: flex">
+    <dc-import name="AppSidebar" active="notifications" hint-size="264px,852px"></dc-import>
+  </div>
+
+  <main style="flex: 999 1 560px; min-width: 0; max-width: 1080px; padding: 8px 8px 24px; display: flex; flex-direction: column; gap: 24px">
+    <nav aria-label="Breadcrumb" style="font-size: 14px; font-weight: 700; color: #6B6663"><a href="#">Profile &amp; Settings</a> › <span aria-current="page">Reminders</span></nav>
+    <div>
+      <h1 style="margin: 0; font-family: 'Baloo 2', 'Nunito', sans-serif; font-size: 40px; line-height: 1.1; font-weight: 800">Reminders</h1>
+      <p style="margin: 6px 0 0; font-size: 17px; line-height: 1.55; color: #6B6663">A nudge before food goes off, not after. One summary a day at most, plus a single alert for anything that expires today.</p>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+      <!-- F34: this device. Explain first, then ask. iPhone needs the Home Screen app. -->
+      <section aria-labelledby="dev-h" style="flex: 1 1 380px; max-width: 520px; padding: 28px; border-radius: 28px; background: #FFFFFF; box-shadow: 0 12px 32px rgba(61, 53, 51, 0.06); display: flex; flex-direction: column; gap: 12px">
+        <h2 id="dev-h" style="margin: 0; display: flex; align-items: center; gap: 10px; font-family: 'Baloo 2', 'Nunito', sans-serif; font-size: 26px; font-weight: 800">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+          This device
+        </h2>
+        <p style="margin: 0; font-size: 16px; font-weight: 700" aria-live="polite">{{deviceStatus}}</p>
+        <sc-if value="{{showTest}}" hint-placeholder-val="{{false}}">
+          <div role="status" style="display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 16px; background: #D6F0DC; font-size: 15px; font-weight: 700">Sent to this device: daily summary, urgent alert.</div>
+        </sc-if>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px">
+          <button type="button" onClick="{{togglePush}}" class="fw-btn" style="height: 48px; padding: 0 20px; border-radius: 999px; border: none; background: {{pushBtnBg}}; box-shadow: 0 4px 0 {{pushBtnEdge}}; color: #3D3533; font-family: inherit; font-size: 15px; font-weight: 800; cursor: pointer">{{pushBtn}}</button>
+          <button type="button" onClick="{{test}}" class="fw-btn" style="height: 48px; padding: 0 20px; border-radius: 999px; background: #FFFFFF; border: 1.5px solid #898582; box-shadow: 0 3px 0 #E3DCD3; color: #3D3533; font-family: inherit; font-size: 15px; font-weight: 800; cursor: pointer">Send a test reminder now</button>
+        </div>
+      </section>
+
+      <!-- F38: on/off per notification type. Text "On/Off" too, never colour alone. -->
+      <section aria-labelledby="what-h" style="flex: 1 1 380px; max-width: 520px; padding: 28px; border-radius: 28px; background: #FFFFFF; box-shadow: 0 12px 32px rgba(61, 53, 51, 0.06); display: flex; flex-direction: column">
+        <h2 id="what-h" style="margin: 0 0 8px; font-family: 'Baloo 2', 'Nunito', sans-serif; font-size: 26px; font-weight: 800">What to send</h2>
+        <sc-for list="{{toggles}}" as="t" hint-placeholder-count="4">
+          <div style="display: flex; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid #EFE7DE">
+            <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 16px; font-weight: 800">{{t.label}}</span>
+              <span style="font-size: 14px; font-weight: 600; color: #6B6663">{{t.hint}}</span>
+            </span>
+            <button type="button" role="switch" aria-checked="{{t.on}}" onClick="{{t.flip}}" style="flex-shrink: 0; display: inline-flex; align-items: center; gap: 8px; min-width: 96px; height: 44px; padding: 0 12px 0 6px; border: 2px solid #3D3533; border-radius: 999px; background: #FFFFFF; color: #3D3533; font-family: inherit; font-size: 14px; font-weight: 800; cursor: pointer">
+              <span aria-hidden="true" style="position: relative; width: 44px; height: 26px; border-radius: 999px; background: {{t.track}}">
+                <span style="position: absolute; top: 3px; left: {{t.knob}}; width: 20px; height: 20px; border-radius: 50%; background: #3D3533"></span>
+              </span>
+              {{t.text}}
+            </button>
+          </div>
+        </sc-for>
+      </section>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+      <!-- Q29: about 9am by default; morning, evening or custom; user's time zone. -->
+      <section aria-labelledby="when-h" style="flex: 1 1 380px; max-width: 520px; padding: 28px; border-radius: 28px; background: #FFFFFF; box-shadow: 0 12px 32px rgba(61, 53, 51, 0.06)">
+        <h2 id="when-h" style="margin: 0; font-family: 'Baloo 2', 'Nunito', sans-serif; font-size: 26px; font-weight: 800">When</h2>
+        <p style="margin: 6px 0 14px; font-size: 15px; color: #6B6663">Reminders arrive within the hour you pick, in your time zone (Asia/Karachi).</p>
+        <div role="radiogroup" aria-labelledby="when-h" style="display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: #F3ECE4">
+          <sc-for list="{{times}}" as="o" hint-placeholder-count="3">
+            <button type="button" role="radio" aria-checked="{{o.on}}" onClick="{{o.pick}}" style="flex: 1; height: 44px; border: none; border-radius: 999px; background: {{o.bg}}; font-family: inherit; font-size: 14px; font-weight: {{o.fw}}; color: #3D3533; cursor: pointer">{{o.label}}</button>
+          </sc-for>
+        </div>
+      </section>
+
+      <!-- F37 / FR5.2: shared items go to whoever added them, plus opted-in members. -->
+      <section aria-labelledby="shared-h" style="flex: 1 1 380px; max-width: 520px; padding: 28px; border-radius: 28px; background: #FFFFFF; box-shadow: 0 12px 32px rgba(61, 53, 51, 0.06)">
+        <h2 id="shared-h" style="margin: 0; font-family: 'Baloo 2', 'Nunito', sans-serif; font-size: 26px; font-weight: 800">Shared items</h2>
+        <p style="margin: 6px 0 8px; font-size: 15px; line-height: 1.5; color: #6B6663">You always hear about items you added. Turn this on to also hear about everyone’s shared items in that kitchen.</p>
+        <div style="display: flex; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid #EFE7DE">
+          <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 16px; font-weight: 800">Room 4B kitchen</span>
+            <span style="font-size: 14px; font-weight: 600; color: #6B6663">Remind me about shared items others added</span>
+          </span>
+          <button type="button" role="switch" aria-checked="{{sharedOn}}" onClick="{{flipShared}}" style="flex-shrink: 0; min-width: 96px; height: 44px; padding: 0 14px; border: 2px solid #3D3533; border-radius: 999px; background: {{sharedBg}}; font-family: inherit; font-size: 14px; font-weight: 800; color: #3D3533; cursor: pointer">{{sharedText}}</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Q26: lead time per category; ★ marks the SRS default. -->
+    <section aria-labelledby="lead-h" style="padding: 28px; border-radius: 28px; background: #FFFFFF; box-shadow: 0 12px 32px rgba(61, 53, 51, 0.06)">
+      <h2 id="lead-h" style="margin: 0; font-family: 'Baloo 2', 'Nunito', sans-serif; font-size: 26px; font-weight: 800">How early to remind me</h2>
+      <p style="margin: 6px 0 16px; font-size: 15px; color: #6B6663">Days before the date that an item counts as “use soon”. This also changes the Expiry tracker.</p>
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px">
+        <sc-for list="{{leads}}" as="l" hint-placeholder-count="6">
+          <div style="display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 14px; background: #FFF9F0">
+            <span style="flex-grow: 1; font-size: 15px; font-weight: 700">{{l.cat}}</span>
+            <span style="width: 110px; height: 44px; box-sizing: border-box; padding: 0 12px; border: 1.5px solid #898582; border-radius: 16px; background: #FFFFFF; display: flex; align-items: center; font-size: 15px; font-weight: 700">{{l.days}} ★</span>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1400}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const push = st.push ?? true;
+    const off = st.off || {};
+    const time = st.time || 'morning';
+    const sharedOn = !!st.shared;
+    const toggles = [
+      ['daily', 'Daily summary', 'What to use soon, e.g. "3 items to use soon". Opens the Expiry tracker.'],
+      ['weekly', 'Weekly instead of daily', 'One summary a week. Turns on by itself after 3 weeks of unopened summaries.'],
+      ['urgent', 'Urgent same-day alert', 'One alert for everything that expires today.'],
+      ['low', 'Low-stock alerts', 'Only for items you mark “Alert me when it runs low” on the item page.']
+    ].map(([id, label, hint]) => {
+      const on = id === 'weekly' ? !!off.weekly : !off[id];
+      return {
+        label, hint, on: String(on), text: on ? 'On' : 'Off', track: on ? '#A8DDB5' : '#EFE7DE', knob: on ? '21px' : '3px',
+        flip: () => this.setState({ off: Object.assign({}, off, { [id]: id === 'weekly' ? !off.weekly : !off[id] }) })
+      };
+    });
+    const times = [['morning', 'Morning · 9am'], ['evening', 'Evening · 7pm'], ['custom', 'Custom']].map(([id, label]) => ({
+      label, on: String(time === id), bg: time === id ? '#FFFFFF' : 'transparent', fw: time === id ? '800' : '700',
+      pick: () => this.setState({ time: id })
+    }));
+    const leads = [
+      ['Dairy & eggs', '1 day'], ['Meat & fish', '1 day'], ['Leftovers', '1 day'], ['Vegetables', '3 days'], ['Fruit', '3 days'],
+      ['Bread & bakery', '3 days'], ['Grains & rice', '7 days'], ['Lentils & beans', '7 days'], ['Spices', '7 days']
+    ].map(([cat, days]) => ({ cat, days }));
+    return {
+      deviceStatus: push ? 'Reminders are on for this device.' : 'Reminders are off for this device.',
+      pushBtn: push ? 'Turn off on this device' : 'Turn on reminders',
+      pushBtnBg: push ? '#FFFFFF' : '#FF7F79',
+      pushBtnEdge: push ? '#E3DCD3' : '#D9524C',
+      togglePush: () => this.setState({ push: !push, showTest: false }),
+      showTest: !!st.showTest,
+      test: () => this.setState({ showTest: true }),
+      toggles, times, leads,
+      sharedOn: String(sharedOn),
+      sharedText: sharedOn ? 'On' : 'Off',
+      sharedBg: sharedOn ? '#D6F0DC' : '#FFFFFF',
+      flipShared: () => this.setState({ shared: !sharedOn })
+    };
+  }
+}
+</script>
+</body>
+</html>

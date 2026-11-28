@@ -5,13 +5,45 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { useKitchens } from '../kitchen/KitchenProvider';
 import { watchActivity } from '../lib/kitchens';
-import { groupItems, byExpiry } from '../lib/items';
-import { formatAmount, LEVEL_LABEL } from '../lib/units';
-import { useItems, useMembers, ExpiryBadge, OwnerBadge, expiryInfo } from '../kitchen/itemUi';
+import { groupItems } from '../lib/items';
+import { useItems, useMembers } from '../kitchen/itemUi';
+import { useExpiryGroups, SoonGrid } from '../kitchen/expiryUi';
+import { ReminderBar } from '../kitchen/ReminderBar';
+import { useList, useStock, useStapleSync } from '../kitchen/groceryUi';
+import { lowState, byNameKey } from '../lib/grocery.js';
+import { CATALOG } from '../lib/catalog';
+import { todayISO } from '../lib/dates';
 import { KitchenTile, kitchenMeta, Avatar, plural, toDate, timeAgo, PlusGlyph, UserPlusGlyph, Svg } from '../kitchen/kitchenUi';
 
 const ListGlyph = (p) => <Svg sw={2.2} size={18} {...p}><path d="M9 6h11" /><path d="M9 12h11" /><path d="M9 18h11" /><path d="M4 6h.01" /><path d="M4 12h.01" /><path d="M4 18h.01" /></Svg>;
 const ClockGlyph = (p) => <Svg sw={2.2} {...p}><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2" /><path d="M10 2h4" /></Svg>;
+
+function ShoppingCard({ kitchen, items }) {
+  const list = useList({ kind: 'kitchen', id: kitchen.id });
+  const stock = useStock(kitchen.id);
+  useStapleSync(kitchen, items, stock, list);
+  const toBuy = (list || []).filter((e) => !e.checked);
+  const low = useMemo(() => {
+    if (!items) return 0;
+    const fresh = items.filter((b) => !b.expiry || b.expiry >= todayISO());
+    const settings = new Map((stock || []).map((s) => [s.nameKey, s]));
+    let n = 0;
+    for (const [nk, batches] of byNameKey(fresh)) if (lowState(batches, nk, CATALOG, settings.get(nk)) === 'low') n += 1;
+    return n;
+  }, [items, stock]);
+  if (!list) return null;
+  return (
+    <Link to="/shopping" className="card" style={{ marginTop: 16, padding: 18, display: 'flex', alignItems: 'center', gap: 14, textDecoration: 'none' }}>
+      <span aria-hidden="true" style={{ width: 48, height: 48, borderRadius: 16, background: 'var(--mint-tint)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ListGlyph /></span>
+      <span style={{ flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
+        <span style={{ fontSize: 17, fontWeight: 800 }}>Shopping list</span>
+        <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--muted)' }}>
+          {toBuy.length ? `${plural(toBuy.length, 'thing')} to buy` : 'Nothing on the list'}{low ? ` · ${low} running low` : ''}
+        </span>
+      </span>
+    </Link>
+  );
+}
 
 function greeting() {
   const h = new Date().getHours();
@@ -31,8 +63,10 @@ export default function HomeDashboard() {
 
   const first = ((profile && profile.name) || user.displayName || 'Chef').split(' ')[0];
   const groups = useMemo(() => groupItems(items || []), [items]);
-  const soon = groups.filter((g) => { const d = expiryInfo(g.expiry).d; return d !== null && d <= 3; }).sort(byExpiry);
-  const expired = soon.filter((g) => expiryInfo(g.expiry).d < 0).length;
+  // Epic 4: inside each category's reminder window (F33); expired ones are counted separately (F32).
+  const ex = useExpiryGroups(items);
+  const soon = ex.soon;
+  const expired = ex.expired.length;
   const shared = active.type === 'shared';
 
   return (
@@ -40,9 +74,16 @@ export default function HomeDashboard() {
       <h1 className="title">{greeting()}, {first}!</h1>
       <p className="lead">
         {!items ? 'Checking your kitchen…'
-          : soon.length ? `${plural(soon.length, 'thing')} to use soon${expired ? `, ${expired} already past ${expired === 1 ? 'its' : 'their'} date` : ''}.`
-            : groups.length ? 'Nothing is about to expire. Nice.' : 'Your kitchen is empty. Add what you have to get started.'}
+          : soon.length ? `${plural(soon.length, 'thing')} to use soon${expired ? `, and ${expired} already past ${expired === 1 ? 'its' : 'their'} date` : ''}.`
+            : expired ? `${plural(expired, 'thing')} already past ${expired === 1 ? 'its' : 'their'} date.`
+              : groups.length ? 'Nothing is about to expire. Nice.' : 'Your kitchen is empty. Add what you have to get started.'}
       </p>
+
+      {/* Epic 5: today's reminders, with snooze and dismiss (F34, F39). */}
+      <div style={{ marginTop: 20 }}><ReminderBar kitchen={active} items={items} /></div>
+
+      {/* Epic 6: grocery list one tap away (FR3.17 / F28), and staples kept on it (F44). */}
+      <ShoppingCard kitchen={active} items={items} />
 
       <section aria-labelledby="home-kitchens" style={{ marginTop: 24, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <h2 id="home-kitchens" className="feed-day" style={{ margin: 0 }}>{kitchens.length > 1 ? `Your kitchens (${kitchens.length})` : 'Your kitchen'}</h2>
@@ -79,21 +120,11 @@ export default function HomeDashboard() {
           <span aria-hidden="true" className="ktile sm" style={{ background: 'var(--coral-tint)' }}><ClockGlyph /></span>Use these soon{kitchens.length > 1 ? ` in ${active.name}` : ''}
         </h2>
         {items && soon.length === 0 && <p className="small" style={{ margin: 0, fontSize: 15 }}>Nothing is about to expire.</p>}
-        {soon.length > 0 && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 12 }}>
-            {soon.slice(0, 8).map((g) => (
-              <Link key={g.key} to={`/kitchen/items/${encodeURIComponent(g.key)}`} className="soon-card">
-                <ExpiryBadge expiry={g.expiry} />
-                <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <span style={{ fontSize: 17, fontWeight: 800 }}>{g.name}</span>
-                  <span style={{ fontSize: 13, color: 'var(--muted)', fontWeight: 600 }}>{g.mode === 'level' ? LEVEL_LABEL[g.level] : formatAmount({ mode: 'amount', amount: g.total, unit: g.unit, noun: g.noun })} · {g.location}</span>
-                </span>
-                {shared && <OwnerBadge item={g.first} members={members} />}
-              </Link>
-            ))}
-          </div>
-        )}
-        {soon.length > 8 && <Link to="/kitchen" style={{ fontSize: 14 }}>See all {soon.length} in the kitchen</Link>}
+        {soon.length > 0 && <SoonGrid groups={soon} members={members} shared={shared} limit={8} />}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
+          {soon.length > 8 && <Link to="/kitchen/expiry" style={{ fontSize: 14 }}>See all {soon.length} to use soon</Link>}
+          {expired > 0 && <Link to="/kitchen/expiry#expired" style={{ fontSize: 14, color: '#8E2C26' }}>{plural(expired, 'item')} expired: deal with {expired === 1 ? 'it' : 'them'}</Link>}
+        </div>
       </section>
 
       <section aria-labelledby="home-recent" className="card" style={{ marginTop: 32, padding: 24, display: 'flex', flexDirection: 'column', gap: 4 }}>

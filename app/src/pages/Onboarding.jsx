@@ -8,6 +8,7 @@ import { saveProfile, ALLERGENS } from '../lib/profile';
 import { useKitchens, pendingInvite } from '../kitchen/KitchenProvider';
 import { createKitchen, previewInvite, joinKitchen, normalizeCode } from '../lib/kitchens';
 import { friendlyError } from '../auth/errors';
+import { enablePush } from '../lib/reminders';
 
 const KITCHEN_OPTIONS = [
   { id: 'create-shared', title: 'Start a shared kitchen', text: 'A dorm or flat. Invite housemates with a link or code.', tile: 'var(--sky)', icon: <PeopleIcon /> },
@@ -80,12 +81,16 @@ export default function Onboarding() {
   const notificationsSupported = typeof window !== 'undefined' && 'Notification' in window;
   const isIOS = typeof navigator !== 'undefined' && /iPad|iPhone|iPod/.test(navigator.userAgent);
 
+  // Epic 5 (F34): asks the browser, then subscribes this device for web push.
   const askPermission = async () => {
-    let permission = 'unsupported';
-    if (notificationsSupported) {
-      try { permission = await Notification.requestPermission(); } catch { permission = 'default'; }
+    setBusy(true); setError(null);
+    try {
+      await Promise.race([enablePush(user), new Promise((r) => setTimeout(r, 8000))]);
+    } catch {
+      // Push could not be set up (offline, keys missing): reminders still show in the app.
     }
-    save({ 'notifications': { explained: true, permission } }, () => setStep(2));
+    setBusy(false);
+    setStep(2);
   };
 
   return (

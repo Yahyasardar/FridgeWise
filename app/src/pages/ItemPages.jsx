@@ -16,6 +16,9 @@ import {
 } from '../lib/items';
 import { UNITS, STEP, START, LEVELS, LEVEL_LABEL, toBase, fromBase, entryUnit, savedAs, formatAmount, takeChoices } from '../lib/units';
 import { WithKitchen } from './KitchenPages';
+import { daysLeft } from '../lib/dates';
+import { passedAdvice } from '../lib/expiry';
+import { StockCard } from '../kitchen/groceryUi';
 
 const itemLink = (key) => `/kitchen/items/${encodeURIComponent(key)}`;
 const EditGlyph = (p) => <Svg sw={2.2} size={18} {...p}><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></Svg>;
@@ -41,6 +44,7 @@ function ItemForm({ editing = false }) {
   const items = useItems(active.id);
   const members = useMembers(active.id);
   const [mine, setMine] = useState(null);
+  const [nonce, setNonce] = useState(0);
   useEffect(() => watchMyItems(user.uid, setMine, () => setMine([])), [user.uid]);
 
   // Where the starting values come from.
@@ -67,15 +71,32 @@ function ItemForm({ editing = false }) {
     return (
       <AppLayout>
         <h1 className="title">That item isn't here any more</h1>
-        <p className="lead">Someone may have used it up or removed it.</p>
+        <p className="lead">{editing ? 'Someone used it up or removed it while you were editing, so your changes weren’t saved. ' : ''}Someone may have used it up or removed it. If it was a mistake, it can be put back from <Link to="/kitchen/removed">Recently removed</Link>.</p>
         <Link to="/kitchen" className="btn btn-primary btn-sm" style={{ marginTop: 20, alignSelf: 'flex-start' }}>Back to the kitchen</Link>
       </AppLayout>
     );
   }
-  return <ItemFormBody key={source.id || 'new'} source={source} editing={editing} kitchen={active} user={user} profile={profile} members={members} navigate={navigate} />;
+  return <ItemFormBody key={(source.id || 'new') + ':' + nonce} source={source} editing={editing} kitchen={active} user={user} profile={profile} members={members} navigate={navigate} onReload={() => setNonce((n) => n + 1)} />;
 }
 
-function ItemFormBody({ source, editing, kitchen, user, profile, members, navigate }) {
+const stamp = (t) => (t && t.toMillis ? t.toMillis() : t && t.seconds ? t.seconds * 1000 : 0);
+
+// F51: someone else saved this item while you were editing it. Last save
+// wins, so say so before you overwrite their change.
+function ChangedNotice({ source, user, members, onReload }) {
+  const [base] = useState(() => stamp(source.updatedAt));
+  const now = stamp(source.updatedAt);
+  if (!base || !now || now === base || source.updatedBy === user.uid) return null;
+  const who = (members.find((m) => m.id === source.updatedBy) || {}).name || 'Someone';
+  return (
+    <div className="alert alert-info" role="alert" style={{ flexWrap: 'wrap', alignItems: 'center' }}>
+      <span style={{ flex: '1 1 260px' }}><strong>{who} changed this item while you were editing.</strong> If you save, your version replaces theirs.</span>
+      <button type="button" className="btn btn-secondary btn-sm" onClick={onReload}>Load their version</button>
+    </div>
+  );
+}
+
+function ItemFormBody({ source, editing, kitchen, user, profile, members, navigate, onReload }) {
   const spots = kitchen.locations && kitchen.locations.length ? kitchen.locations : ['Fridge', 'Pantry', 'Cupboard'];
   const cat = CATALOG.find((c) => c.id === source.catalogId);
   const startUnit = source.mode === 'level' ? (source.unit === 'pieces' ? 'pieces' : source.unit) : entryUnit(Number(source.amount) || 0, source.unit);
@@ -145,6 +166,7 @@ function ItemFormBody({ source, editing, kitchen, user, profile, members, naviga
         <form className="card" style={{ marginTop: 12, padding: 36, borderRadius: 28, display: 'flex', flexDirection: 'column', gap: 26 }} onSubmit={save} noValidate>
           <h1 className="title" style={{ fontSize: 36 }}>{editing ? 'Edit item' : 'Item details'}</h1>
           {error && <ErrorAlert id="form-error">{error}</ErrorAlert>}
+          {editing && <ChangedNotice source={source} user={user} members={members} onReload={onReload} />}
           <div className="field">
             <label htmlFor="iname" className="label">Name <span style={{ color: 'var(--error)' }} aria-hidden="true">*</span><span className="sr-only"> required</span></label>
             <input id="iname" className="input" type="text" required maxLength={60} value={f.name} onChange={(e) => set('name', e.target.value)}
@@ -190,6 +212,10 @@ function ItemFormBody({ source, editing, kitchen, user, profile, members, naviga
                 {shelf ? `Suggested: ${keepsAbout(shelf)}. ` : ''}Leave empty if there's none.
                 {f.expiry && <> <button type="button" className="link-btn" style={{ fontSize: 13, padding: 0 }} onClick={() => set('expiry', '')}>Clear date</button></>}
               </span>
+              {/* US16: a past date is allowed, after a warning; the item is saved as expired. */}
+              {f.expiry && daysLeft(f.expiry) < 0 && (
+                <span role="alert" style={{ fontSize: 13, fontWeight: 700, color: '#8E2C26' }}>This date has passed, so it will go straight into Expired. Check the date if that's not right.</span>
+              )}
             </div>
             <div className="field">
               <label htmlFor="dtype" className="label">Date on the pack</label>
@@ -375,7 +401,16 @@ function ItemDetailBody() {
         )}
       </div>
       {first.note && <p className="note" style={{ marginTop: 16 }}><InfoGlyph />{first.note}</p>}
+      {/* F32 / US16: safety wording for use-by, quality wording for best-before. */}
+      {e.d !== null && e.d < 0 && (
+        <p className="note" role="note" style={{ marginTop: 16, background: 'var(--error-tint)', color: '#8E2C26', fontWeight: 700 }}>
+          <InfoGlyph />{passedAdvice(first.dateType)}{batches.length > 1 ? ' Taking some out uses the expired batch first.' : ''}
+        </p>
+      )}
       <Link to="/kitchen/removed" style={{ alignSelf: 'flex-start', marginTop: 12, fontSize: 14 }}>Recently removed</Link>
+      {/* Epic 6 (F43, F44): running-low level and "always keep in stock". These
+          also drive the Epic 5 low-stock alerts (F40, FR5.3). */}
+      <div style={{ marginTop: 16 }}><StockCard kitchen={active} item={first} items={items} /></div>
 
       <div style={{ marginTop: 28, display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'flex-start' }}>
         <section aria-labelledby="b-h" className="card" style={{ flex: '1 1 420px', minWidth: 0, padding: 28, display: 'flex', flexDirection: 'column', gap: 16 }}>

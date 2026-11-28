@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FridgeIcon, EyeIcon, CheckIcon, CircleIcon, AlertIcon, WifiOffIcon } from './Icons';
 import { checkPassword } from '../lib/passwordRules';
+import { state as syncState, subscribe as subscribeSync } from '../lib/sync';
 
 export function Logo({ to = '/' }) {
   return (
@@ -96,10 +97,13 @@ export function useOnline() {
   return online;
 }
 
+// F49: offline indicator with how many changes are waiting to sync.
 export function OfflineBar() {
   const online = useOnline();
+  const [pending, setPending] = useState(syncState().pending);
+  useEffect(() => subscribeSync((s) => setPending(s.pending)), []);
   if (online) return null;
   return (
-    <div className="offline-bar" role="status"><WifiOffIcon /> You're offline. You're still signed in, and changes will sync later.</div>
+    <div className="offline-bar" role="status"><WifiOffIcon /> You're offline. You're still signed in{pending ? `, and ${pending === 1 ? '1 change is' : `${pending} changes are`} saved on this device. ${pending === 1 ? 'It' : 'They'}'ll sync when you're back online.` : ', and changes will sync later.'}</div>
   );
 }

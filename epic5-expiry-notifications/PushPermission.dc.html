@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FridgeWise – Turn on reminders</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&amp;family=Nunito:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#3D3533;text-decoration-color:#FF7F79;text-decoration-thickness:2px;text-underline-offset:3px}
+:focus-visible{outline:3px solid #3D3533;outline-offset:3px}
+.fw-btn{transition:transform .12s ease, box-shadow .12s ease}
+.fw-btn:active{transform:translateY(4px);box-shadow:none !important}
+</style>
+</helmet>
+<!-- F34 / FR5.1 / Q28 / Q32: explain what reminders are for before the browser asks.
+     Three states: normal browser, iPhone in Safari (must add to Home Screen first),
+     and blocked (in-app fallback). Switch with the chips at the top. -->
+<div style="box-sizing: border-box; min-height: 100vh; padding: 40px 24px; display: flex; flex-direction: column; align-items: center; gap: 20px; background: #FFF9F0; font-family: 'Nunito', system-ui, sans-serif; color: #3D3533">
+  <div role="radiogroup" aria-label="Preview state" style="display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: #F3ECE4">
+    <sc-for list="{{modes}}" as="m" hint-placeholder-count="3">
+      <button type="button" role="radio" aria-checked="{{m.on}}" onClick="{{m.pick}}" style="height: 40px; padding: 0 16px; border: none; border-radius: 999px; background: {{m.bg}}; font-family: inherit; font-size: 14px; font-weight: 800; color: #3D3533; cursor: pointer">{{m.label}}</button>
+    </sc-for>
+  </div>
+
+  <section aria-labelledby="perm-h" style="box-sizing: border-box; width: 100%; max-width: 520px; padding: 36px; border-radius: 32px; background: #FFFFFF; box-shadow: 0 12px 32px rgba(61, 53, 51, 0.06)">
+    <span aria-hidden="true" style="width: 64px; height: 64px; border-radius: 20px; background: #FFE28A; display: flex; align-items: center; justify-content: center">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#3D3533" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+    </span>
+    <h1 id="perm-h" style="margin: 18px 0 0; font-family: 'Baloo 2', 'Nunito', sans-serif; font-size: 34px; line-height: 1.1; font-weight: 800">Never miss what’s expiring</h1>
+    <p style="margin: 10px 0 0; font-size: 17px; line-height: 1.55; color: #6B6663">If you allow notifications, FridgeWise can remind you:</p>
+    <ul style="margin: 14px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 16px; line-height: 1.5">
+      <li>Once a day, at about 9am, with what’s expiring soon.</li>
+      <li>With one extra alert if something expires today.</li>
+      <li>Only about your items, and shared ones if you choose.</li>
+    </ul>
+
+    <sc-if value="{{ios}}" hint-placeholder-val="{{false}}">
+      <div style="margin-top: 18px; padding: 14px 16px; border-radius: 16px; background: #FFF3CC; font-size: 15px; line-height: 1.6">
+        <strong>On iPhone, add FridgeWise to your Home Screen first:</strong>
+        <ol style="margin: 6px 0 0; padding-left: 20px">
+          <li>In Safari, tap <strong>Share</strong> (the square with an arrow).</li>
+          <li>Tap <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</li>
+          <li>Open FridgeWise from your Home Screen. Needs iOS 16.4 or later.</li>
+        </ol>
+      </div>
+    </sc-if>
+    <sc-if value="{{blocked}}" hint-placeholder-val="{{false}}">
+      <div style="margin-top: 18px; padding: 14px 16px; border-radius: 16px; background: #FFE3E1; font-size: 15px; line-height: 1.6">
+        Notifications are blocked for this site. You’ll still see <strong>Today’s reminders</strong> at the top of Home. To allow them later, click the lock icon next to the address and set Notifications to Allow.
+      </div>
+    </sc-if>
+
+    <button type="button" class="fw-btn" style="margin-top: 24px; width: 100%; height: 56px; border: none; border-radius: 999px; background: #FF7F79; box-shadow: 0 4px 0 #D9524C; font-family: inherit; font-size: 17px; font-weight: 800; color: #3D3533; cursor: pointer">{{cta}}</button>
+    <button type="button" style="display: block; margin: 16px auto 0; border: none; background: none; font-family: inherit; font-size: 15px; font-weight: 800; color: #3D3533; text-decoration: underline; text-decoration-color: #FF7F79; text-decoration-thickness: 2px; text-underline-offset: 3px; cursor: pointer">Not now</button>
+    <p style="margin: 12px 0 0; text-align: center; font-size: 14px; color: #6B6663">You can change this any time in Settings › Reminders.</p>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":800,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const mode = (this.state && this.state.mode) || 'normal';
+    const modes = [['normal', 'Browser'], ['ios', 'iPhone (Safari)'], ['blocked', 'Blocked']].map(([id, label]) => ({
+      label, on: String(mode === id), bg: mode === id ? '#FFFFFF' : 'transparent', pick: () => this.setState({ mode: id })
+    }));
+    return {
+      modes,
+      ios: mode === 'ios',
+      blocked: mode === 'blocked',
+      cta: mode === 'normal' ? 'Turn on reminders' : 'Got it'
+    };
+  }
+}
+</script>
+</body>
+</html>

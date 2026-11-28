@@ -25,6 +25,8 @@ import {
 import { db } from '../firebase';
 import { CATALOG, nameKey } from './catalog';
 import { formatAmount } from './units';
+import { todayISO, daysLeft, byExpiry } from './dates';
+import { queued } from './sync';
 
 export const REMOVED_DAYS = 30;
 const itemsCol = (kid) => collection(db, 'kitchens', kid, 'items');
@@ -34,20 +36,8 @@ const myItemRef = (uid, key) => doc(db, 'users', uid, 'myItems', key.replace(/\s
 
 // ---------- dates ----------
 
-export function todayISO(offsetDays = 0) {
-  const d = new Date();
-  d.setDate(d.getDate() + offsetDays);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-// Whole days from today to the expiry date (0 = today, negative = past). null = no date.
-export function daysLeft(expiry) {
-  if (!expiry) return null;
-  const [y, m, d] = expiry.split('-').map(Number);
-  const t = new Date(); t.setHours(0, 0, 0, 0);
-  return Math.round((new Date(y, m - 1, d) - t) / 864e5);
-}
-// FR3.16: soonest first, undated last.
-export const byExpiry = (a, b) => (a.expiry || '9999') .localeCompare(b.expiry || '9999');
+// Kept in dates.js so they can be used (and tested) without Firebase.
+export { todayISO, daysLeft, byExpiry };
 
 // ---------- defaults (F18, F31) ----------
 
@@ -145,7 +135,7 @@ export async function addItem(kitchen, user, profile, fields, { custom = false }
   batch.set(ref, item);
   const activityId = logActivity(batch, kitchen.id, user, profile, 'item-added', { ...item, id: ref.id }, formatAmount(item));
   rememberForMe(batch, user, item, custom);
-  await batch.commit();
+  await queued(batch.commit(), `Adding ${item.name}`);
   return { id: ref.id, activityId };
 }
 
@@ -155,7 +145,7 @@ export async function undoAdd(kitchen, user, added, item) {
   batch.delete(doc(itemsCol(kitchen.id), added.id));
   batch.delete(doc(activityCol(kitchen.id), added.activityId));
   batch.set(myItemRef(user.uid, nameKey(item.name)), { count: increment(-1) }, { merge: true });
-  await batch.commit();
+  await queued(batch.commit(), `Undoing adding ${item.name}`);
 }
 
 // F29: several at once, one batched write.
@@ -168,7 +158,7 @@ export async function addMany(kitchen, user, profile, list) {
     logActivity(batch, kitchen.id, user, profile, 'item-added', { ...item, id: ref.id }, formatAmount(item));
     rememberForMe(batch, user, item, false);
   }
-  await batch.commit();
+  await queued(batch.commit(), `Adding ${list.length} items`);
 }
 
 // F23: edit any attribute.
@@ -177,7 +167,7 @@ export async function updateItem(kitchen, user, profile, id, fields) {
   const batch = writeBatch(db);
   batch.update(doc(itemsCol(kitchen.id), id), { ...c, updatedAt: serverTimestamp(), updatedBy: user.uid });
   logActivity(batch, kitchen.id, user, profile, 'item-edited', { ...c, id }, formatAmount(c));
-  await batch.commit();
+  await queued(batch.commit(), `Editing ${c.name}`);
 }
 
 // F20: stepper / typed amount for one batch.
@@ -185,14 +175,14 @@ export async function setAmount(kitchen, user, profile, item, amount) {
   const batch = writeBatch(db);
   batch.update(doc(itemsCol(kitchen.id), item.id), { amount: Math.max(0, amount), updatedAt: serverTimestamp(), updatedBy: user.uid });
   logActivity(batch, kitchen.id, user, profile, 'item-edited', item, formatAmount({ ...item, amount }));
-  await batch.commit();
+  await queued(batch.commit(), `Changing the amount of ${item.name}`);
 }
 
 export async function setLevel(kitchen, user, profile, item, level) {
   const batch = writeBatch(db);
   batch.update(doc(itemsCol(kitchen.id), item.id), { level, updatedAt: serverTimestamp(), updatedBy: user.uid });
   logActivity(batch, kitchen.id, user, profile, 'item-edited', item, formatAmount({ ...item, level }));
-  await batch.commit();
+  await queued(batch.commit(), `Changing the level of ${item.name}`);
 }
 
 // F23: "Delete (added by mistake)". It still goes to Recently removed, so
@@ -203,7 +193,7 @@ export async function deleteItem(kitchen, user, profile, item) {
   const ref = doc(removedCol(kitchen.id));
   batch.set(ref, removalEntry(item, 'removed', item.mode === 'level' ? null : Number(item.amount) || 0, user, profile, true));
   logActivity(batch, kitchen.id, user, profile, 'item-removed', item, 'added by mistake');
-  await batch.commit();
+  await queued(batch.commit(), `Deleting ${item.name}`);
   return [{ id: ref.id, ...removalEntry(item, 'removed', item.mode === 'level' ? null : Number(item.amount) || 0, user, profile, true) }];
 }
 
@@ -245,7 +235,7 @@ export async function takeOut(kitchen, user, profile, batches, how, amount = nul
   const type = { used: 'item-consumed', wasted: 'item-wasted', removed: 'item-removed' }[how];
   const qty = first.mode === 'level' ? null : formatAmount({ ...first, amount: taken });
   logActivity(batch, kitchen.id, user, profile, type, first, qty);
-  await batch.commit();
+  await queued(batch.commit(), `Taking out ${first.name}`);
   return entries;
 }
 
@@ -269,7 +259,7 @@ export async function restore(kitchen, user, profile, entry) {
   }
   batch.delete(doc(removedCol(kitchen.id), entry.id));
   logActivity(batch, kitchen.id, user, profile, 'item-restored', { ...entry.item, id: entry.itemId }, entry.mode === 'level' ? null : formatAmount(entry));
-  await batch.commit();
+  await queued(batch.commit(), `Putting back ${entry.name}`);
 }
 
 // ---------- reads ----------

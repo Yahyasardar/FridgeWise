@@ -1,0 +1,33 @@
+# Epic 5: hourly reminder run (FR5.1 "scheduled function").
+# Calls the app's /api/cron/reminders endpoint once an hour. Each person gets
+# their reminders in the hour they picked, in their own time zone.
+#
+# Setup (repo Settings > Secrets and variables > Actions):
+#   APP_URL      e.g. https://www.fridgewise.me
+#   CRON_SECRET  the same value as CRON_SECRET in Vercel's environment variables
+# Until both are set, the job does nothing. GitHub only runs schedules from
+# the default branch, so this starts once it is merged into main.
+name: Expiry reminders
+
+on:
+  schedule:
+    - cron: '2 * * * *'
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Send due reminders
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "APP_URL or CRON_SECRET not set; skipping."
+            exit 0
+          fi
+          curl --fail --silent --show-error --max-time 120 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "$APP_URL/api/cron/reminders"

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FridgeWise – Today’s reminders</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&amp;family=Nunito:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#3D3533;text-decoration-color:#FF7F79;text-decoration-thickness:2px;text-underline-offset:3px}a:hover{color:#000000}
+:focus-visible{outline:3px solid #3D3533;outline-offset:3px}
+.fw-btn{transition:transform .12s ease, box-shadow .12s ease}
+.fw-btn:active{transform:translateY(4px);box-shadow:none !important}
+@media (max-width: 900px){.fw-side{display:none !important}}
+</style>
+</helmet>
+<div style="box-sizing: border-box; min-height: 100vh; padding: 24px; display: flex; flex-wrap: wrap; gap: 32px; background: #FFF9F0; font-family: 'Nunito', system-ui, sans-serif; color: #3D3533">
+  <div class="fw-side" style="flex: 0 0 264px; display: flex">
+    <dc-import name="AppSidebar" active="home" hint-size="264px,852px"></dc-import>
+  </div>
+
+  <main style="flex: 999 1 560px; min-width: 0; max-width: 1080px; padding: 8px 8px 24px; display: flex; flex-direction: column; gap: 20px">
+    <div>
+      <h1 style="margin: 0; font-family: 'Baloo 2', 'Nunito', sans-serif; font-size: 40px; line-height: 1.1; font-weight: 800">Good morning, Sara!</h1>
+      <p style="margin: 6px 0 0; font-size: 17px; line-height: 1.55; color: #6B6663">4 things to use soon, and 2 already past their date.</p>
+    </div>
+
+    <!-- F34 in-app fallback + F39 snooze (1 day, up to 3 times) and dismiss.
+         Same items the push summary would have: yours, plus shared ones if opted in (F37). -->
+    <section aria-labelledby="rem-h" style="display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; border-radius: 24px; background: #FFF3CC; border: 2px solid #FFE28A">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px">
+        <h2 id="rem-h" style="margin: 0; display: flex; align-items: center; gap: 10px; font-family: 'Baloo 2', 'Nunito', sans-serif; font-size: 22px; font-weight: 800">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+          Today’s reminders
+        </h2>
+        <span style="display: flex; gap: 8px">
+          <button type="button" onClick="{{snoozeAll}}" class="fw-btn" style="height: 44px; padding: 0 16px; border-radius: 999px; background: #FFFFFF; border: 1.5px solid #898582; font-family: inherit; font-size: 14px; font-weight: 800; color: #3D3533; cursor: pointer">Snooze all 1 day</button>
+          <button type="button" onClick="{{dismissAll}}" class="fw-btn" style="height: 44px; padding: 0 16px; border-radius: 999px; background: #FFFFFF; border: 1.5px solid #898582; font-family: inherit; font-size: 14px; font-weight: 800; color: #3D3533; cursor: pointer">Dismiss all</button>
+        </span>
+      </div>
+      <sc-if value="{{empty}}" hint-placeholder-val="{{false}}">
+        <p style="margin: 0; font-size: 15px; font-weight: 700">All caught up. Snoozed items come back tomorrow.</p>
+      </sc-if>
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 16px; background: #FFFFFF">
+          <a href="#" style="flex: 1 1 180px; text-decoration: none">
+            <span style="font-size: 16px; font-weight: 800">{{r.name}}</span>
+            <span style="font-size: 14px; font-weight: 700; color: {{r.color}}"> · expires {{r.when}}</span>
+            <span style="font-size: 13px; color: #6B6663">{{r.snoozeNote}}</span>
+          </a>
+          <button type="button" onClick="{{r.snooze}}" aria-label="Snooze {{r.name}} for 1 day" style="height: 40px; padding: 0 14px; border-radius: 999px; background: #FFFFFF; border: 1.5px solid #898582; font-family: inherit; font-size: 14px; font-weight: 800; color: #3D3533; cursor: pointer">Snooze 1 day</button>
+          <button type="button" onClick="{{r.dismiss}}" aria-label="Dismiss reminder for {{r.name}}" style="height: 40px; padding: 0 14px; border-radius: 999px; background: #FFFFFF; border: 1.5px solid #898582; font-family: inherit; font-size: 14px; font-weight: 800; color: #3D3533; cursor: pointer">Dismiss</button>
+        </div>
+      </sc-for>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 16px; background: #FFFFFF">
+        <span style="flex: 1 1 180px"><span style="font-size: 16px; font-weight: 800">Cooking oil</span><span style="font-size: 14px; font-weight: 700; color: #6B6663"> · running low</span></span>
+      </div>
+      <p style="margin: 0; font-size: 14px; color: #6B6663">Want these as notifications? <a href="Main.dc.html">Turn on reminders</a>.</p>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const hidden = st.hidden || {};
+    const items = [
+      { id: 'chicken', name: 'Chicken', d: 0 },
+      { id: 'yoghurt', name: 'Yoghurt', d: 1 },
+      { id: 'tomatoes', name: 'Tomatoes', d: 3 },
+      { id: 'rice', name: 'Basmati rice', d: 6 }
+    ];
+    const when = (d) => (d === 0 ? 'today' : d === 1 ? 'tomorrow' : 'in ' + d + ' days');
+    const hide = (ids) => { const h = Object.assign({}, hidden); ids.forEach((i) => { h[i] = true; }); this.setState({ hidden: h }); };
+    const rows = items.filter((i) => !hidden[i.id]).map((i) => ({
+      name: i.name, when: when(i.d), color: i.d === 0 ? '#B23A33' : '#6B6663',
+      snoozeNote: i.id === 'yoghurt' ? ' · snoozed 1 of 3' : '',
+      snooze: () => hide([i.id]), dismiss: () => hide([i.id])
+    }));
+    return {
+      rows,
+      empty: rows.length === 0,
+      snoozeAll: () => hide(items.map((i) => i.id)),
+      dismissAll: () => hide(items.map((i) => i.id))
+    };
+  }
+}
+</script>
+</body>
+</html>

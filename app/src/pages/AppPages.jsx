@@ -101,7 +101,7 @@ export function Settings() {
       <section className="card" style={{ marginTop: 32, maxWidth: 680, display: 'flex', flexDirection: 'column', gap: 10 }}>
         <Row to="/settings/password" icon={<LockIcon />} title={hasPasswordProvider(user) ? 'Change password' : 'Add a password'} sub={'Sign-in: ' + methods} />
         <Row to="/settings/preferences" icon={<LeafIcon />} title="Food preferences" sub={diet} />
-        <Row to="/settings/preferences" icon={<BellIcon />} title="Reminders" sub={permText} />
+        <Row to="/settings/reminders" icon={<BellIcon />} title="Reminders" sub={permText} />
         {active && <Row to="/kitchen/settings" icon={<HouseIcon />} title="Kitchen settings" sub={active.name} />}
       </section>
       {/* On phones the sidebar (with Sign out) is hidden, so it lives here too. */}
@@ -117,6 +117,7 @@ export function Preferences() {
   const [state, setState] = useState(null);
   const supported = typeof window !== 'undefined' && 'Notification' in window;
   const perm = supported ? Notification.permission : 'unsupported';
+  const navigate = useNavigate();
 
   const save = async () => {
     setState('saving');
@@ -124,10 +125,6 @@ export function Preferences() {
       await Promise.race([saveProfile(user.uid, { dietary: diet }), new Promise((r) => setTimeout(r, 4000))]);
       setState('saved');
     } catch { setState('error'); }
-  };
-  const ask = async () => {
-    const p = await Notification.requestPermission();
-    await saveProfile(user.uid, { notifications: { explained: true, permission: p } });
   };
 
   return (
@@ -152,7 +149,7 @@ export function Preferences() {
             {perm === 'default' && 'Notifications are off for this device.'}
             {perm === 'unsupported' && "This browser can't show notifications. On iPhone, add FridgeWise to your Home Screen first."}
           </p>
-          {perm === 'default' && <button type="button" className="btn btn-secondary btn-sm" onClick={ask}>Turn on reminders</button>}
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => navigate('/settings/reminders')}>Reminder settings</button>
         </section>
       </div>
     </AppLayout>

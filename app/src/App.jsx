@@ -4,6 +4,7 @@ import { useAuth } from './auth/AuthProvider';
 import { needsEmailCode } from './auth/authService';
 import VerifyEmail from './pages/VerifyEmail';
 import { OfflineBar } from './components/ui';
+import { SyncNotices } from './components/SyncStatus';
 import SignIn from './pages/SignIn';
 import SignUp from './pages/SignUp';
 import { ForgotPassword, EnterCode } from './pages/ForgotPassword';
@@ -15,6 +16,10 @@ import { CreateKitchen, JoinKitchen, JoinLink, Members, Activity } from './pages
 import { InventoryHome, AddItem, QuickAdd } from './pages/InventoryPages';
 import { NewItem, EditItem, ItemDetail, RecentlyRemoved } from './pages/ItemPages';
 import { KitchenSettings } from './pages/KitchenSettings';
+import { ExpiryTracker } from './pages/ExpiryTracker';
+import { ReminderSettings } from './pages/ReminderSettings';
+import { ShoppingList } from './pages/ShoppingList';
+import { Recipes, RecipeDetail } from './pages/Recipes';
 
 function Splash() {
   return <div className="splash" role="status" aria-label="Loading"><span className="spinner" /></div>;
@@ -74,6 +79,15 @@ export default function App() {
         <Route path="/settings" element={<Private><Settings /></Private>} />
         <Route path="/settings/password" element={<Private><ChangePassword /></Private>} />
         <Route path="/settings/preferences" element={<Private><Preferences /></Private>} />
+        {/* Epic 5: expiry notifications */}
+        <Route path="/settings/reminders" element={<Private><ReminderSettings /></Private>} />
+        {/* Epic 6: grocery list */}
+        <Route path="/shopping" element={<Private><ShoppingList /></Private>} />
+        <Route path="/soon/shopping" element={<Navigate to="/shopping" replace />} />
+        {/* Epic 8: recipes */}
+        <Route path="/recipes" element={<Private><Recipes /></Private>} />
+        <Route path="/recipes/:id" element={<Private><RecipeDetail /></Private>} />
+        <Route path="/soon/recipes" element={<Navigate to="/recipes" replace />} />
         <Route path="/soon/:section" element={<Private><Soon /></Private>} />
 
         {/* Epic 2: kitchens */}
@@ -84,6 +98,9 @@ export default function App() {
         <Route path="/kitchen/item/new" element={<Private><NewItem /></Private>} />
         <Route path="/kitchen/item/:id/edit" element={<Private><EditItem /></Private>} />
         <Route path="/kitchen/items/:key" element={<Private><ItemDetail /></Private>} />
+        {/* Epic 4: expiry tracking */}
+        <Route path="/kitchen/expiry" element={<Private><ExpiryTracker /></Private>} />
+        <Route path="/soon/expiry" element={<Navigate to="/kitchen/expiry" replace />} />
         <Route path="/kitchen/removed" element={<Private><RecentlyRemoved /></Private>} />
         <Route path="/kitchen/new" element={<Private><CreateKitchen /></Private>} />
         <Route path="/kitchen/join" element={<Private><JoinKitchen /></Private>} />
@@ -95,6 +112,7 @@ export default function App() {
         <Route path="*" element={<Navigate to="/home" replace />} />
       </Routes>
       <OfflineBar />
+      <SyncNotices />
     </>
   );
 }
