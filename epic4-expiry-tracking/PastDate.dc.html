@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FridgeWise – Past expiry date</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&amp;family=Nunito:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#3D3533;text-decoration-color:#FF7F79;text-decoration-thickness:2px;text-underline-offset:3px}a:hover{color:#000000}
+:focus-visible{outline:3px solid #3D3533;outline-offset:3px}
+.fw-btn{transition:transform .12s ease, box-shadow .12s ease}
+.fw-btn:active{transform:translateY(4px);box-shadow:none !important}
+@media (max-width: 900px){.fw-side{display:none !important}}
+</style>
+</helmet>
+<div style="box-sizing: border-box; min-height: 100vh; padding: 24px; display: flex; flex-wrap: wrap; gap: 32px; background: #FFF9F0; font-family: 'Nunito', system-ui, sans-serif; color: #3D3533">
+  <div class="fw-side" style="flex: 0 0 264px; display: flex">
+    <dc-import name="AppSidebar" active="kitchen" hint-size="264px,852px"></dc-import>
+  </div>
+
+  <main style="flex: 999 1 560px; min-width: 0; max-width: 860px; padding: 16px 8px 24px; display: flex; flex-direction: column">
+    <a href="Kitchen.dc.html" style="align-self: flex-start; display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px 0 4px; font-size: 15px; font-weight: 800; text-decoration: none">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"></path></svg>
+      Add item
+    </a>
+    <h1 style="margin: 8px 0 0; font-family: 'Baloo 2', 'Nunito', sans-serif; font-size: 44px; line-height: 1.05; font-weight: 800">Add Paneer</h1>
+    <p style="margin: 8px 0 0; font-size: 17px; line-height: 1.55; color: #6B6663">Only the name is needed. We filled in the rest for you.</p>
+
+    <!-- US16: a date in the past is allowed after a warning, and the item is stored as expired. -->
+    <form style="margin-top: 28px; padding: 28px; border-radius: 24px; background: #FFFFFF; box-shadow: 0 12px 32px rgba(61, 53, 51, 0.06); display: flex; flex-direction: column; gap: 20px">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <label for="exp" style="font-size: 15px; font-weight: 800">Expiry date</label>
+          <input id="exp" type="date" value="{{date}}" onChange="{{setDate}}" style="height: 52px; padding: 0 16px; border-radius: 16px; border: 1.5px solid {{border}}; background: #FFFFFF; font-family: inherit; font-size: 16px; color: #3D3533">
+          <span style="font-size: 13px; color: #6B6663">Suggested: keeps about 5 days. Leave empty if there's none.</span>
+          <sc-if value="{{past}}" hint-placeholder-val="{{true}}">
+            <span role="alert" style="font-size: 13px; font-weight: 700; color: #8E2C26">This date has passed, so it will go straight into Expired. Check the date if that's not right.</span>
+          </sc-if>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <label for="dtype" style="font-size: 15px; font-weight: 800">Date on the pack</label>
+          <select id="dtype" style="height: 52px; padding: 0 16px; border-radius: 16px; border: 1.5px solid #898582; background: #FFFFFF; font-family: inherit; font-size: 16px; color: #3D3533">
+            <option>Use by</option>
+            <option>Best before</option>
+          </select>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <label for="cat" style="font-size: 15px; font-weight: 800">Category</label>
+          <select id="cat" style="height: 52px; padding: 0 16px; border-radius: 16px; border: 1.5px solid #898582; background: #FFFFFF; font-family: inherit; font-size: 16px; color: #3D3533">
+            <option>Dairy &amp; eggs</option>
+            <option>Leftovers</option>
+            <option>Other</option>
+          </select>
+          <span style="font-size: 13px; color: #6B6663">Dairy &amp; eggs count as "use soon" 1 day before their date.</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <label for="loc" style="font-size: 15px; font-weight: 800">Where</label>
+          <select id="loc" style="height: 52px; padding: 0 16px; border-radius: 16px; border: 1.5px solid #898582; background: #FFFFFF; font-family: inherit; font-size: 16px; color: #3D3533">
+            <option>Fridge</option>
+            <option>Pantry</option>
+            <option>Cupboard</option>
+          </select>
+        </div>
+      </div>
+      <button type="button" class="fw-btn" style="height: 54px; border: none; border-radius: 999px; background: #FF7F79; box-shadow: 0 4px 0 #D9524C; color: #3D3533; font-family: inherit; font-size: 16px; font-weight: 800; cursor: pointer">Add to kitchen</button>
+    </form>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const iso = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+    const date = (this.state && this.state.date) || iso(-3);
+    const past = date < iso(0);
+    return {
+      date,
+      past,
+      border: past ? '#B23A33' : '#898582',
+      setDate: (e) => this.setState({ date: e.target.value })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -3,6 +3,7 @@ FridgeWise UI code (design source files)
 epic1-account-access/        Sign in, sign up, forgot password (OTP), new password, change password
 epic2-kitchens-sharing/      Kitchen switcher, create, invite, join, members, transfer ownership, activity
 epic3-inventory-quick-entry/ Home, item detail, recently removed, add item, custom item, item form, quick-add
+epic4-expiry-tracking/       Expiry tracker, kitchen with Expired section, expired item, past-date warning
 
 In each folder, Main.dc.html is the first screen.
 AppSidebar, KitchenBar and BrandPanel are shared pieces used inside other screens.
