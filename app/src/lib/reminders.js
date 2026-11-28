@@ -3,6 +3,7 @@
 // inside the app (F39), which is also the fallback when push is off.
 import { updateDoc, serverTimestamp, deleteField } from 'firebase/firestore';
 import { profileRef } from './profile';
+import { queued } from './sync';
 import { todayISO } from './dates';
 import { settingsOf, snoozeEntry } from './notifications.js';
 
@@ -32,7 +33,7 @@ export const deviceTimeZone = () => {
 export function saveNotif(uid, changes) {
   const out = { updatedAt: serverTimestamp() };
   for (const [k, v] of Object.entries(changes)) out[`notifications.${k}`] = v === undefined ? deleteField() : v;
-  return updateDoc(profileRef(uid), out);
+  return queued(updateDoc(profileRef(uid), out), 'Saving your reminder settings');
 }
 
 async function registration() {

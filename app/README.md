@@ -151,6 +151,18 @@ F41–F47 (SRS FR3.18, FR3.19, FR6.1). Screen: **Shopping List** in the sidebar 
 
 **Rules:** `firestore.rules` adds `grocery` and `stock` under each kitchen (members only) and `users/{uid}/grocery` (owner only), with every field validated. Tests: `npx vitest run tests/rules/grocery.test.js` with the Firestore emulator running. **Publish the updated rules** to the real project before deploying (Firebase console › Firestore › Rules, or `firebase deploy --only firestore:rules`), or the lists will be refused.
 
+## Epic 7: Offline use and sync
+
+F48–F51 (SRS FR8.1–FR8.4). Firestore's persistent cache (`src/firebase.js`) does the heavy lifting: everything you've opened is stored on the device, and every change is applied there at once. Changes are queued in IndexedDB, survive reloads and restarts, never expire, and are retried with back-off until the server accepts or refuses them. Writes use fixed document ids, so a retry never makes a duplicate. `src/lib/sync.js` adds what the person sees:
+
+- **Offline access** (F48): inventory, Expiry tracker, reminders and both grocery lists open and can be changed with no connection. The installed app (PWA service worker, production build) also opens offline.
+- **Sync status** (F49): the kitchen bar shows *All changes synced*, *Syncing N changes…*, or *Offline · N changes saved on this device*. The offline banner shows the same count. The count survives a reload and clears once Firestore confirms the queue reached the server.
+- **No hanging screens:** every write goes through `queued()`. Offline, the screen moves on as soon as the change is saved on the device. Online, it waits for the server (so errors still show in place), but for at most 4 seconds on a slow connection.
+- **Expiry state offline** (F50): worked out on the device (Epic 4).
+- **Conflicts** (F51): edits follow *last write wins* (SRS). Taking some out uses increments, so two people using the same item never overwrite each other. If someone saves an item while you're editing it, the form says so and offers *Load their version*. If someone removes it while you're editing, the form says your changes weren't saved. If a change you made offline is refused once you're back online (e.g. you took out an item a housemate had already removed), a *Not saved: …* notice explains why.
+
+Unit tests: `tests/unit/sync.test.js`.
+
 ## Check your setup
 
 After filling in `.env.local`, run `npm run check:firebase`. It checks the browser keys, the service-account key, the OTP secret, that Authentication and Firestore are reachable, and that the email login works. It prints only OK/FIX lines, never the secrets.

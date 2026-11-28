@@ -9,6 +9,7 @@ import { db } from '../firebase';
 import { CATALOG, nameKey } from './catalog';
 import { addMany, defaultsFor, todayISO } from './items';
 import { stockId } from './grocery.js';
+import { queued } from './sync';
 
 export const listCol = (scope) => (scope.kind === 'kitchen'
   ? collection(db, 'kitchens', scope.id, 'grocery')
@@ -52,12 +53,12 @@ function entryFields(user, profile, f) {
 // F41. Resolves straight away offline (the write is queued).
 export function addToList(scope, user, profile, fields) {
   const ref = doc(listCol(scope));
-  setDoc(ref, entryFields(user, profile, fields)).catch(() => {});
+  queued(setDoc(ref, entryFields(user, profile, fields)), `Adding ${fields.name} to the list`).catch(() => {});
   return ref.id;
 }
 
 export function updateEntry(scope, id, changes) {
-  return updateDoc(doc(listCol(scope), id), { ...changes, updatedAt: serverTimestamp() });
+  return queued(updateDoc(doc(listCol(scope), id), { ...changes, updatedAt: serverTimestamp() }), 'Changing a list entry');
 }
 
 // F46: check off while shopping (works offline).
@@ -65,7 +66,7 @@ export function setChecked(scope, user, entry, checked) {
   return updateEntry(scope, entry.id, { checked, checkedBy: checked ? user.uid : null, checkedAt: checked ? serverTimestamp() : null });
 }
 
-export const removeEntry = (scope, id) => deleteDoc(doc(listCol(scope), id));
+export const removeEntry = (scope, id) => queued(deleteDoc(doc(listCol(scope), id)), 'Removing a list entry');
 
 // F46: everything in the basket goes into the kitchen in one tap, with the
 // usual defaults (spot, unit, shelf life). Then it leaves the list.
@@ -81,13 +82,13 @@ export async function addBasketToKitchen(kitchen, user, profile, scope, entries)
   await addMany(kitchen, user, profile, list);
   const batch = writeBatch(db);
   for (const e of entries) batch.delete(doc(listCol(scope), e.id));
-  await batch.commit();
+  await queued(batch.commit(), 'Clearing the basket');
 }
 
 export async function clearChecked(scope, entries) {
   const batch = writeBatch(db);
   for (const e of entries) batch.delete(doc(listCol(scope), e.id));
-  await batch.commit();
+  await queued(batch.commit(), 'Clearing the basket');
 }
 
 // F43 / F44: per-item settings for the kitchen. lowAt in base units (g, ml, pieces).
@@ -95,7 +96,7 @@ export function saveStock(kitchenId, user, profile, item, changes) {
   const nk = item.nameKey || nameKey(item.name);
   const out = { name: item.name, nameKey: nk, unit: item.unit || null, setBy: user.uid, setByName: who(user, profile), updatedAt: serverTimestamp() };
   for (const [k, v] of Object.entries(changes)) out[k] = v;
-  return setDoc(doc(stockCol(kitchenId), stockId(nk)), out, { merge: true });
+  return queued(setDoc(doc(stockCol(kitchenId), stockId(nk)), out, { merge: true }), `Stock settings for ${item.name}`);
 }
 
 // F44: put low or finished staples on the kitchen list (one fixed id per
@@ -110,7 +111,7 @@ export function syncStaples(kitchen, user, profile, plan) {
     batch.update(doc(stockCol(kitchen.id), stock.id), { listedFor: state, updatedAt: serverTimestamp() });
   }
   for (const s of plan.reset) batch.update(doc(stockCol(kitchen.id), s.id), { listedFor: deleteField(), updatedAt: serverTimestamp() });
-  batch.commit().catch(() => {});
+  queued(batch.commit(), 'Adding staples to the list').catch(() => {});
 }
 
 export { todayISO };

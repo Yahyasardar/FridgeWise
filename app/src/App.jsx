@@ -4,6 +4,7 @@ import { useAuth } from './auth/AuthProvider';
 import { needsEmailCode } from './auth/authService';
 import VerifyEmail from './pages/VerifyEmail';
 import { OfflineBar } from './components/ui';
+import { SyncNotices } from './components/SyncStatus';
 import SignIn from './pages/SignIn';
 import SignUp from './pages/SignUp';
 import { ForgotPassword, EnterCode } from './pages/ForgotPassword';
@@ -106,6 +107,7 @@ export default function App() {
         <Route path="*" element={<Navigate to="/home" replace />} />
       </Routes>
       <OfflineBar />
+      <SyncNotices />
     </>
   );
 }

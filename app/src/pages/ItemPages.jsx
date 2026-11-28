@@ -44,6 +44,7 @@ function ItemForm({ editing = false }) {
   const items = useItems(active.id);
   const members = useMembers(active.id);
   const [mine, setMine] = useState(null);
+  const [nonce, setNonce] = useState(0);
   useEffect(() => watchMyItems(user.uid, setMine, () => setMine([])), [user.uid]);
 
   // Where the starting values come from.
@@ -70,15 +71,32 @@ function ItemForm({ editing = false }) {
     return (
       <AppLayout>
         <h1 className="title">That item isn't here any more</h1>
-        <p className="lead">Someone may have used it up or removed it.</p>
+        <p className="lead">{editing ? 'Someone used it up or removed it while you were editing, so your changes weren’t saved. ' : ''}Someone may have used it up or removed it. If it was a mistake, it can be put back from <Link to="/kitchen/removed">Recently removed</Link>.</p>
         <Link to="/kitchen" className="btn btn-primary btn-sm" style={{ marginTop: 20, alignSelf: 'flex-start' }}>Back to the kitchen</Link>
       </AppLayout>
     );
   }
-  return <ItemFormBody key={source.id || 'new'} source={source} editing={editing} kitchen={active} user={user} profile={profile} members={members} navigate={navigate} />;
+  return <ItemFormBody key={(source.id || 'new') + ':' + nonce} source={source} editing={editing} kitchen={active} user={user} profile={profile} members={members} navigate={navigate} onReload={() => setNonce((n) => n + 1)} />;
 }
 
-function ItemFormBody({ source, editing, kitchen, user, profile, members, navigate }) {
+const stamp = (t) => (t && t.toMillis ? t.toMillis() : t && t.seconds ? t.seconds * 1000 : 0);
+
+// F51: someone else saved this item while you were editing it. Last save
+// wins, so say so before you overwrite their change.
+function ChangedNotice({ source, user, members, onReload }) {
+  const [base] = useState(() => stamp(source.updatedAt));
+  const now = stamp(source.updatedAt);
+  if (!base || !now || now === base || source.updatedBy === user.uid) return null;
+  const who = (members.find((m) => m.id === source.updatedBy) || {}).name || 'Someone';
+  return (
+    <div className="alert alert-info" role="alert" style={{ flexWrap: 'wrap', alignItems: 'center' }}>
+      <span style={{ flex: '1 1 260px' }}><strong>{who} changed this item while you were editing.</strong> If you save, your version replaces theirs.</span>
+      <button type="button" className="btn btn-secondary btn-sm" onClick={onReload}>Load their version</button>
+    </div>
+  );
+}
+
+function ItemFormBody({ source, editing, kitchen, user, profile, members, navigate, onReload }) {
   const spots = kitchen.locations && kitchen.locations.length ? kitchen.locations : ['Fridge', 'Pantry', 'Cupboard'];
   const cat = CATALOG.find((c) => c.id === source.catalogId);
   const startUnit = source.mode === 'level' ? (source.unit === 'pieces' ? 'pieces' : source.unit) : entryUnit(Number(source.amount) || 0, source.unit);
@@ -148,6 +166,7 @@ function ItemFormBody({ source, editing, kitchen, user, profile, members, naviga
         <form className="card" style={{ marginTop: 12, padding: 36, borderRadius: 28, display: 'flex', flexDirection: 'column', gap: 26 }} onSubmit={save} noValidate>
           <h1 className="title" style={{ fontSize: 36 }}>{editing ? 'Edit item' : 'Item details'}</h1>
           {error && <ErrorAlert id="form-error">{error}</ErrorAlert>}
+          {editing && <ChangedNotice source={source} user={user} members={members} onReload={onReload} />}
           <div className="field">
             <label htmlFor="iname" className="label">Name <span style={{ color: 'var(--error)' }} aria-hidden="true">*</span><span className="sr-only"> required</span></label>
             <input id="iname" className="input" type="text" required maxLength={60} value={f.name} onChange={(e) => set('name', e.target.value)}

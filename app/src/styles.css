@@ -314,3 +314,10 @@ input:focus-visible + .tickbox { outline: 3px solid var(--cocoa); outline-offset
 .icon-btn { flex-shrink: 0; width: 44px; height: 44px; border: none; border-radius: 12px; background: transparent; color: var(--cocoa); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .icon-btn:hover { background: var(--cream); }
 .icon-btn[aria-pressed="true"] { background: #FFF3C4; }
+/* Epic 7: syncing badge and notices for changes the server refused (F49, F51). */
+.sync.busy { background: var(--butter-tint); color: #5C4300; }
+.sync.busy i { background: var(--tangerine-edge); animation: fw-pulse 1s ease-in-out infinite alternate; }
+@keyframes fw-pulse { from { opacity: .35; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sync.busy i { animation: none; } }
+.sync-notices { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 60; width: min(640px, calc(100% - 32px)); display: flex; flex-direction: column; gap: 8px; }
+.sync-notices .alert { box-shadow: var(--shadow); background: #FFFFFF; border: 2px solid var(--coral); }

@@ -5,6 +5,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AppLayout } from '../components/Layouts';
 import { useOnline } from '../components/ui';
+import { SyncBadge } from '../components/SyncStatus';
 import { useAuth } from '../auth/AuthProvider';
 import { watchActivity } from '../lib/kitchens';
 import { useKitchens } from './KitchenProvider';
@@ -108,7 +109,7 @@ export function KitchenLayout({ tab, children }) {
           <div className="kbar-row">
             <Switcher />
             <div style={{ flexGrow: 1 }} />
-            <span role="status" className={'sync ' + (online ? 'ok' : 'off')}><i aria-hidden="true" />{online ? 'All changes synced' : 'Offline · saved on this device'}</span>
+            <SyncBadge />
             {canInvite && (
               <button type="button" className="btn btn-secondary btn-sm" style={{ height: 48 }} onClick={() => setInviting(true)}><UserPlusGlyph size={18} /> Invite</button>
             )}
