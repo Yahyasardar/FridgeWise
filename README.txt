@@ -7,6 +7,7 @@ epic4-expiry-tracking/       Expiry tracker, kitchen with Expired section, expir
 epic5-expiry-notifications/  Reminder settings, today's reminders (snooze/dismiss), turn-on prompt with iPhone steps, push notifications
 epic6-grocery-list/          Shopping list (shared + personal, in-stock warning, basket, suggestions, estimate), item stock settings
 epic7-offline-sync/          Sync badge (synced / offline with count / syncing), not-saved notice, changed-while-editing notice
+epic8-recipes/               Discover recipes (5 suggestions, refresh, diet toggle), recipe detail (have/missing, add to list, favourite)
 
 In each folder, Main.dc.html is the first screen.
 AppSidebar, KitchenBar and BrandPanel are shared pieces used inside other screens.

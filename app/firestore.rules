@@ -212,6 +212,18 @@ service cloud.firestore {
         allow read, write: if isOwner(uid);
       }
 
+      // Epic 8 (F57): favourite recipes, private to their owner.
+      match /favourites/{mealId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['mealId', 'name', 'thumb', 'category', 'area', 'savedAt'])
+          && request.resource.data.mealId == mealId
+          && request.resource.data.name is string && request.resource.data.name.size() <= 120
+          && optString(request.resource.data, 'thumb', 300)
+          && optString(request.resource.data, 'category', 40)
+          && optString(request.resource.data, 'area', 40);
+      }
+
       // Epic 6 (F41): a personal grocery list only its owner can see.
       match /grocery/{entryId} {
         allow read, delete: if isOwner(uid);

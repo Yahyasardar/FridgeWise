@@ -163,6 +163,20 @@ F48–F51 (SRS FR8.1–FR8.4). Firestore's persistent cache (`src/firebase.js`) 
 
 Unit tests: `tests/unit/sync.test.js`.
 
+## Epic 8: Recipes
+
+F52–F57 (SRS FR7.1–FR7.8). Screens: **Discover Recipes** (`/recipes`) and a recipe page (`/recipes/:id`). Recipes come from **TheMealDB** (free, no API key, so nothing to set up). The rules are in `src/lib/recipes.js` (no network, unit-tested); fetching and caching are in `src/lib/recipeApi.js`.
+
+- **Suggestions** (F52, FR7.1, FR7.3): the kitchen's non-expired items are searched soonest-expiring first, and the recipes that use the most of them are checked. Five are shown at a time, with *Show 5 more ideas*. Ranking: nearest expiry first, then balanced meals, then fewest missing ingredients.
+- **Diet and allergies** (F53, FR7.4): from the profile's food preferences. Allergens are a hard exclusion: a recipe with one is never shown, and its page warns if opened from favourites. Vegetarian and halal hide mismatches; ticking *Also show recipes that don't match my diet* shows them with a warning. Halal checks pork and alcohol (wine/cider vinegar are fine).
+- **Sensible-nutrition rules** (F54, FR7.5): desserts are never suggested as a meal. Recipes with protein, a carbohydrate and fruit or vegetables get a *Balanced meal* badge and rank higher; others get a tip such as "Serve with rice or roti". No calorie counting. The word lists are the team's draft, for the PO to approve.
+- **Missing more than half** (Q71): such recipes are hidden. Spices, oils and seasonings are listed as missing but don't count towards the half, otherwise almost every recipe would be hidden.
+- **Recipe page** (F55, FR7.7): ingredients marked *have* (and which kitchen item), *missing* or *pantry basic*, the method as numbered steps, and *Add N missing ingredients* to the kitchen list or your own, with the amount and recipe in the note.
+- **Caching** (F56, FR7.8): searches are cached for a day and recipes for 30 days on the device, so recipes open offline and the free API isn't asked twice. In the installed app, recipe photos are cached too.
+- **Favourites** (F57, FR7.6): heart on any recipe; *Favourites* tab. Stored in `users/{uid}/favourites` (owner only, new rule; publish `firestore.rules`).
+
+Matching recipe words to kitchen items is automatic and approximate (e.g. "Greek Yogurt" → Yoghurt), so the screens say to check ingredients for allergies.
+
 ## Check your setup
 
 After filling in `.env.local`, run `npm run check:firebase`. It checks the browser keys, the service-account key, the OTP secret, that Authentication and Firestore are reachable, and that the email login works. It prints only OK/FIX lines, never the secrets.

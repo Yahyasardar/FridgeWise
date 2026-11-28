@@ -68,6 +68,12 @@ export default defineConfig(({ mode }) => {
           navigateFallbackDenylist: [/^\/api\//],
           // Epic 5: reminder notifications and their Snooze / Dismiss buttons.
           importScripts: ['/push-sw.js'],
+          // Epic 8 (F56): recipe photos stay available offline.
+          runtimeCaching: [{
+            urlPattern: /^https:\/\/www\.themealdb\.com\/images\//,
+            handler: 'CacheFirst',
+            options: { cacheName: 'recipe-images', expiration: { maxEntries: 200, maxAgeSeconds: 30 * 24 * 3600 }, cacheableResponse: { statuses: [0, 200] } }
+          }],
           globPatterns: ['**/*.{js,css,html,svg,png,woff2}']
         }
       })

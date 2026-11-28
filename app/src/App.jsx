@@ -19,6 +19,7 @@ import { KitchenSettings } from './pages/KitchenSettings';
 import { ExpiryTracker } from './pages/ExpiryTracker';
 import { ReminderSettings } from './pages/ReminderSettings';
 import { ShoppingList } from './pages/ShoppingList';
+import { Recipes, RecipeDetail } from './pages/Recipes';
 
 function Splash() {
   return <div className="splash" role="status" aria-label="Loading"><span className="spinner" /></div>;
@@ -83,6 +84,10 @@ export default function App() {
         {/* Epic 6: grocery list */}
         <Route path="/shopping" element={<Private><ShoppingList /></Private>} />
         <Route path="/soon/shopping" element={<Navigate to="/shopping" replace />} />
+        {/* Epic 8: recipes */}
+        <Route path="/recipes" element={<Private><Recipes /></Private>} />
+        <Route path="/recipes/:id" element={<Private><RecipeDetail /></Private>} />
+        <Route path="/soon/recipes" element={<Navigate to="/recipes" replace />} />
         <Route path="/soon/:section" element={<Private><Soon /></Private>} />
 
         {/* Epic 2: kitchens */}
