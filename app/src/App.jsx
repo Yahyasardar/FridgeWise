@@ -15,6 +15,7 @@ import { CreateKitchen, JoinKitchen, JoinLink, Members, Activity } from './pages
 import { InventoryHome, AddItem, QuickAdd } from './pages/InventoryPages';
 import { NewItem, EditItem, ItemDetail, RecentlyRemoved } from './pages/ItemPages';
 import { KitchenSettings } from './pages/KitchenSettings';
+import { ExpiryTracker } from './pages/ExpiryTracker';
 
 function Splash() {
   return <div className="splash" role="status" aria-label="Loading"><span className="spinner" /></div>;
@@ -84,6 +85,9 @@ export default function App() {
         <Route path="/kitchen/item/new" element={<Private><NewItem /></Private>} />
         <Route path="/kitchen/item/:id/edit" element={<Private><EditItem /></Private>} />
         <Route path="/kitchen/items/:key" element={<Private><ItemDetail /></Private>} />
+        {/* Epic 4: expiry tracking */}
+        <Route path="/kitchen/expiry" element={<Private><ExpiryTracker /></Private>} />
+        <Route path="/soon/expiry" element={<Navigate to="/kitchen/expiry" replace />} />
         <Route path="/kitchen/removed" element={<Private><RecentlyRemoved /></Private>} />
         <Route path="/kitchen/new" element={<Private><CreateKitchen /></Private>} />
         <Route path="/kitchen/join" element={<Private><JoinKitchen /></Private>} />

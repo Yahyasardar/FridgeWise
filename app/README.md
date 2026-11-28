@@ -97,7 +97,21 @@ Screens built from the `epic3-inventory-quick-entry` mockups: Home inventory (`/
 - Writes are batched (not transactions), so they also queue up offline.
 - `firestore.rules` validates every item field and checks the owner is a member (F27). `npm run test:kitchens` covers the item rules too.
 
-Not in Epic 3 (later epics): the separate Expired section and reminder windows (Epic 4; for now "Use these soon" shows items expiring within 3 days, and expired ones are labelled "Expired"), low-stock thresholds and staples (Epic 6), and clearing removals older than 30 days from the database (they're hidden after 30 days).
+Not in Epic 3 (later epics): low-stock thresholds and staples (Epic 6), and clearing removals older than 30 days from the database (they're hidden after 30 days).
+
+## Epic 4: Expiry tracking
+
+F30–F33 (SRS FR4.1–FR4.4). The states are worked out on the device from the local date, so they also work offline (`src/lib/expiry.js`).
+
+- **States:** each batch is *expired*, *use soon* (inside its reminder window), *fresh* or *no date*. Items with no date are tracked as normal and never reminded about (F30).
+- **Reminder windows** (SRS FR5.1): 1 day for Dairy & eggs, Meat & fish and the new Leftovers category; 7 days for long-life food (grains, lentils, flour, spices, oils, sauces, tea, snacks, frozen); 3 days for everything else. `leadDaysFor(category, overrides)` already takes per-person overrides, which the Epic 5 reminder settings will save under `users/{uid}.notifications.leadDays`.
+- **Expired section** (F32): on the kitchen screen and the Expiry tracker. Expired batches are left out of the normal stock view, never deleted automatically, and can be marked wasted one by one or all at once (with Undo). Fresh batches of the same item stay in stock.
+- **Use these soon** (F33): on Home and the kitchen screen, soonest first, following each category's window.
+- **Expiry tracker** (`/kitchen/expiry`, sidebar): Expired, Use these soon, Later and No date, plus the window for each category.
+- **Wording** (US16): saving a past date shows a warning and the item goes straight into Expired. A passed use-by date gets safety wording; a passed best-before gets quality wording.
+- **Filter by state** on the kitchen screen: Any date, Use soon, Fresh, No date.
+
+Unit tests: `npm run test:unit` (no emulator needed).
 
 ## Check your setup
 

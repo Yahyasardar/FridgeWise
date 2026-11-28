@@ -16,6 +16,8 @@ import {
 } from '../lib/items';
 import { UNITS, STEP, START, LEVELS, LEVEL_LABEL, toBase, fromBase, entryUnit, savedAs, formatAmount, takeChoices } from '../lib/units';
 import { WithKitchen } from './KitchenPages';
+import { daysLeft } from '../lib/dates';
+import { passedAdvice } from '../lib/expiry';
 
 const itemLink = (key) => `/kitchen/items/${encodeURIComponent(key)}`;
 const EditGlyph = (p) => <Svg sw={2.2} size={18} {...p}><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></Svg>;
@@ -190,6 +192,10 @@ function ItemFormBody({ source, editing, kitchen, user, profile, members, naviga
                 {shelf ? `Suggested: ${keepsAbout(shelf)}. ` : ''}Leave empty if there's none.
                 {f.expiry && <> <button type="button" className="link-btn" style={{ fontSize: 13, padding: 0 }} onClick={() => set('expiry', '')}>Clear date</button></>}
               </span>
+              {/* US16: a past date is allowed, after a warning; the item is saved as expired. */}
+              {f.expiry && daysLeft(f.expiry) < 0 && (
+                <span role="alert" style={{ fontSize: 13, fontWeight: 700, color: '#8E2C26' }}>This date has passed, so it will go straight into Expired. Check the date if that's not right.</span>
+              )}
             </div>
             <div className="field">
               <label htmlFor="dtype" className="label">Date on the pack</label>
@@ -375,6 +381,12 @@ function ItemDetailBody() {
         )}
       </div>
       {first.note && <p className="note" style={{ marginTop: 16 }}><InfoGlyph />{first.note}</p>}
+      {/* F32 / US16: safety wording for use-by, quality wording for best-before. */}
+      {e.d !== null && e.d < 0 && (
+        <p className="note" role="note" style={{ marginTop: 16, background: 'var(--error-tint)', color: '#8E2C26', fontWeight: 700 }}>
+          <InfoGlyph />{passedAdvice(first.dateType)}{batches.length > 1 ? ' Taking some out uses the expired batch first.' : ''}
+        </p>
+      )}
       <Link to="/kitchen/removed" style={{ alignSelf: 'flex-start', marginTop: 12, fontSize: 14 }}>Recently removed</Link>
 
       <div style={{ marginTop: 28, display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'flex-start' }}>

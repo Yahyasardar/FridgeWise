@@ -25,6 +25,7 @@ import {
 import { db } from '../firebase';
 import { CATALOG, nameKey } from './catalog';
 import { formatAmount } from './units';
+import { todayISO, daysLeft, byExpiry } from './dates';
 
 export const REMOVED_DAYS = 30;
 const itemsCol = (kid) => collection(db, 'kitchens', kid, 'items');
@@ -34,20 +35,8 @@ const myItemRef = (uid, key) => doc(db, 'users', uid, 'myItems', key.replace(/\s
 
 // ---------- dates ----------
 
-export function todayISO(offsetDays = 0) {
-  const d = new Date();
-  d.setDate(d.getDate() + offsetDays);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-// Whole days from today to the expiry date (0 = today, negative = past). null = no date.
-export function daysLeft(expiry) {
-  if (!expiry) return null;
-  const [y, m, d] = expiry.split('-').map(Number);
-  const t = new Date(); t.setHours(0, 0, 0, 0);
-  return Math.round((new Date(y, m - 1, d) - t) / 864e5);
-}
-// FR3.16: soonest first, undated last.
-export const byExpiry = (a, b) => (a.expiry || '9999') .localeCompare(b.expiry || '9999');
+// Kept in dates.js so they can be used (and tested) without Firebase.
+export { todayISO, daysLeft, byExpiry };
 
 // ---------- defaults (F18, F31) ----------
 

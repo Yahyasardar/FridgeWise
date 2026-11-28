@@ -12,6 +12,7 @@
     "dev:emu": "vite --mode emulator",
     "dev:emu:nojava": "vite --mode emulator-nojava",
     "test:rules": "firebase emulators:exec --config firebase.test.json --only firestore --project demo-fridgewise \"vitest run tests/rules\"",
+    "test:unit": "vitest run tests/unit",
     "test:e2e": "firebase emulators:exec --config firebase.test.json --only auth --project demo-fridgewise \"node tests/e2e/run.mjs\"",
     "check:email": "node scripts/check-email.mjs",
     "test:kitchens": "node tests/kitchens/run.mjs",
