@@ -248,6 +248,25 @@ export async function takeOut(kitchen, user, profile, batches, how, amount = nul
   return entries;
 }
 
+// Epic 4: an expired batch going to the waste log by itself (see
+// autoWasteDue in expiry.js). The waste-log and activity entries have fixed
+// ids, so if two phones in the kitchen do this at the same moment the
+// second write is refused instead of logging it twice. Not shown in the
+// pending-changes count: nobody asked for it, so a refusal needs no notice.
+export async function wasteExpired(kitchen, user, profile, b) {
+  const take = b.mode === 'level' ? null : Number(b.amount) || 0;
+  const id = `expired-${b.id}-${b.expiry}`;
+  const batch = writeBatch(db);
+  batch.delete(doc(itemsCol(kitchen.id), b.id));
+  batch.set(doc(removedCol(kitchen.id), id), { ...removalEntry(b, 'wasted', take, user, profile), auto: true });
+  const qty = take == null ? 'past its date' : `${formatAmount({ ...b, amount: take })}, past its date`;
+  batch.set(doc(activityCol(kitchen.id), id), {
+    type: 'item-wasted', actorId: user.uid, actorName: who(user, profile),
+    itemId: b.id, itemName: b.name, location: b.location || null, quantity: qty, at: serverTimestamp()
+  });
+  await batch.commit();
+}
+
 // "Undo" straight after taking out or deleting: put every part back.
 export async function undoRemoval(kitchen, user, profile, entries) {
   for (const e of entries) await restore(kitchen, user, profile, e);

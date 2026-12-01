@@ -67,16 +67,22 @@ a{color:#3D3533;text-decoration-color:#FF7F79;text-decoration-thickness:2px;text
       </div>
     </section>
 
-    <!-- Epic 4 (F32): expired batches leave the stock view and wait here. -->
+    <!-- Epic 4: items that go past their date move to the waste log by themselves. -->
+    <p role="status" style="margin: 0; padding: 12px 16px; border-radius: 16px; background: #FFF1F0; color: #8E2C26; font-size: 14px; font-weight: 800; display: flex; flex-wrap: wrap; gap: 6px">
+      <span style="display: flex; align-items: center; gap: 8px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Milk and Paneer went past their date, so they were moved to the waste log.</span>
+      <a href="../epic3-inventory-quick-entry/RecentlyRemoved.dc.html" style="color: inherit">Still have one? Put it back</a>
+    </p>
+
+    <!-- Epic 4 (F32): only items added, put back or edited after their date wait here. -->
     <section aria-labelledby="expired-h" style="padding: 24px; border-radius: 24px; background: #FFFFFF; border: 2px solid #FFE3E1; box-shadow: 0 12px 32px rgba(61, 53, 51, 0.06); display: flex; flex-direction: column; gap: 12px">
       <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
         <h2 id="expired-h" style="margin: 0; display: flex; align-items: center; gap: 10px; font-family: 'Baloo 2', 'Nunito', sans-serif; font-size: 28px; font-weight: 800; color: #8E2C26">
           <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>
           Expired · {{expiredCount}}
         </h2>
-        <button type="button" class="fw-btn" style="height: 44px; padding: 0 18px; border-radius: 999px; background: #FFFFFF; border: 1.5px solid #898582; box-shadow: 0 3px 0 #E3DCD3; color: #3D3533; font-family: inherit; font-size: 14px; font-weight: 800; cursor: pointer">Mark all as wasted</button>
+        <button type="button" class="fw-btn" style="height: 44px; padding: 0 18px; border-radius: 999px; background: #FFFFFF; border: 1.5px solid #898582; box-shadow: 0 3px 0 #E3DCD3; color: #3D3533; font-family: inherit; font-size: 14px; font-weight: 800; cursor: pointer">Throw all out</button>
       </div>
-      <p style="margin: 0; font-size: 14px; color: #6B6663">These are past their date and aren't counted as in stock. They stay here until you deal with them.</p>
+      <p style="margin: 0; font-size: 14px; color: #6B6663">These were added, put back or edited after their date, so they weren't thrown out by themselves. They aren't counted as in stock.</p>
       <sc-for list="{{expired}}" as="e" hint-placeholder-count="2">
         <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; min-height: 60px; padding: 8px 10px; border-radius: 14px; background: #FFF1F0">
           <a href="ExpiredItem.dc.html" style="flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-decoration: none">
@@ -88,7 +94,7 @@ a{color:#3D3533;text-decoration-color:#FF7F79;text-decoration-thickness:2px;text
             {{e.owner}}
           </span>
           <span style="flex-shrink: 0; min-width: 96px; height: 28px; padding: 0 10px; box-sizing: border-box; border-radius: 999px; background: #FFE3E1; color: #8E2C26; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center">Expired</span>
-          <button type="button" aria-label="Mark {{e.name}} as wasted" class="fw-btn" style="flex-shrink: 0; height: 44px; padding: 0 16px; border-radius: 999px; background: #FFFFFF; border: 1.5px solid #898582; box-shadow: 0 3px 0 #E3DCD3; color: #3D3533; font-family: inherit; font-size: 14px; font-weight: 800; cursor: pointer">Mark wasted</button>
+          <button type="button" aria-label="Throw out {{e.name}}" class="fw-btn" style="flex-shrink: 0; height: 44px; padding: 0 16px; border-radius: 999px; background: #FFFFFF; border: 1.5px solid #898582; box-shadow: 0 3px 0 #E3DCD3; color: #3D3533; font-family: inherit; font-size: 14px; font-weight: 800; cursor: pointer">Throw out</button>
         </div>
       </sc-for>
     </section>
@@ -183,7 +189,7 @@ class Component extends DCLogic {
       return { l1: n >= 1 ? c : '#E3DCD3', l2: n >= 2 ? c : '#E3DCD3', l3: n >= 3 ? c : '#E3DCD3' };
     };
     const items = [
-      { name: 'Milk', qty: '1 L', sub: '1 L', loc: 'fridge', o: 'shared', d: -2, c: 'dairy', dateLine: 'Use by 26 Nov (passed)' },
+      { name: 'Ketchup', qty: '500 g', sub: '500 g', loc: 'fridge', o: 'shared', d: -11, c: 'sauces', dateLine: 'Best before 20 Nov (passed)' },
       { name: 'Bread', qty: '1 loaf', sub: '1 loaf', loc: 'cupboard', o: 'ali', d: -1, c: 'bakery', dateLine: 'Best before 27 Nov (passed)' },
       { name: 'Chicken', qty: '1 kg', sub: '1 kg', loc: 'fridge', o: 'shared', d: 0, c: 'meat' },
       { name: 'Yoghurt', qty: '500 g', sub: '500 g', loc: 'fridge', o: 'maryam', d: 1, c: 'dairy' },

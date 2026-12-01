@@ -2,8 +2,11 @@
 //
 // Every batch is in one of four states, worked out on this device from the
 // local date (so it also works offline, F50):
-//   'expired' – past its date. Shown in the Expired section, left out of the
-//               normal stock view, and never deleted automatically (FR4.3).
+//   'expired' – past its date. Left out of the normal stock view. A batch
+//               that goes past its date while sitting in the kitchen moves
+//               to the waste log by itself (see autoWasteDue), so nobody has
+//               to mark it wasted. One that was added, put back or edited
+//               after its date stays in the Expired section instead.
 //   'soon'    – inside its reminder window (FR4.4).
 //   'fresh'   – dated, but not yet inside the window.
 //   'none'    – no date. Tracked normally, never reminded about (FR4.1).
@@ -13,7 +16,7 @@
 // everything else. People will be able to change these per category with the
 // notification settings (Epic 5); pass their choices as `overrides`
 // ({ [category]: days }).
-import { daysLeft, byExpiry } from './dates.js';
+import { daysLeft, byExpiry, toISO } from './dates.js';
 
 export const DEFAULT_LEAD_DAYS = 3;
 
@@ -44,6 +47,18 @@ export function expiryState(item, overrides) {
   if (d < 0) return 'expired';
   if (d <= leadDaysFor(item.category, overrides)) return 'soon';
   return 'fresh';
+}
+
+// Should this expired batch go to the waste log by itself? Yes if it was
+// still in date the last time anyone added, edited or put it back
+// (`touched`, a Date or 'YYYY-MM-DD'). No if someone touched it after its
+// date had passed: they did that on purpose (US16, or Put back from
+// Recently removed), so it stays until they deal with it. No while the
+// write is still waiting for its server time (touched is null).
+export function autoWasteDue(item, touched) {
+  if (expiryState(item) !== 'expired' || !touched) return false;
+  const day = typeof touched === 'string' ? touched : toISO(touched);
+  return day <= item.expiry;
 }
 
 // Batches split by state. Each list is soonest first, undated last.

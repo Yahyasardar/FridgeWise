@@ -217,9 +217,10 @@ function ItemFormBody({ source, editing, kitchen, user, profile, members, naviga
                 {shelf ? `Suggested: ${keepsAbout(shelf)}. ` : ''}Leave empty if there's none.
                 {f.expiry && <> <button type="button" className="link-btn" style={{ fontSize: 13, padding: 0 }} onClick={() => set('expiry', '')}>Clear date</button></>}
               </span>
-              {/* US16: a past date is allowed, after a warning; the item is saved as expired. */}
+              {/* US16: a past date is allowed, after a warning; the item is saved as expired
+                  and, because it was added after its date, isn't thrown out by itself. */}
               {f.expiry && daysLeft(f.expiry) < 0 && (
-                <span role="alert" style={{ fontSize: 13, fontWeight: 700, color: '#8E2C26' }}>This date has passed, so it will go straight into Expired. Check the date if that's not right.</span>
+                <span role="alert" style={{ fontSize: 13, fontWeight: 700, color: '#8E2C26' }}>This date has passed, so it will be listed as Expired, not in stock. Check the date if that's not right.</span>
               )}
             </div>
             <div className="field">

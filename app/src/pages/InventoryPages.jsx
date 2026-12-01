@@ -59,9 +59,9 @@ function InventoryBody() {
   const all = useMemo(() => groupItems(items || []), [items]);
   const shared = active.type === 'shared';
 
-  // Epic 4: expired batches get their own section and are left out of the
-  // stock view (F32); "Use these soon" follows each category's reminder window (F33).
-  const ex = useExpiryGroups(items);
+  // Epic 4: expired batches go to the waste log by themselves; the few kept
+  // on purpose get their own section, left out of the stock view (F32); "Use these soon" follows each category's reminder window (F33).
+  const ex = useExpiryGroups(items, active);
   const groups = ex.inStock;
   const soon = ex.soon;
   const stateOf = (g) => { const k = (x) => x.key === g.key; return ex.soon.some(k) ? 'soon' : ex.fresh.some(k) ? 'fresh' : 'none'; };
