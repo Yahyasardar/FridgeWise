@@ -12,7 +12,7 @@ import { useItems, useMembers, OwnerBadge, LevelBars, expiryInfo, dateLine, keep
 import { CATALOG, CATEGORIES, nameKey } from '../lib/catalog';
 import {
   addItem, updateItem, deleteItem, setAmount, setLevel, takeOut, restore, undoRemoval, watchRemoved, watchMyItems,
-  defaultsFor, groupKey, byExpiry, todayISO, REMOVED_DAYS
+  defaultsFor, pickSpot, groupKey, byExpiry, todayISO, REMOVED_DAYS
 } from '../lib/items';
 import { UNITS, STEP, START, LEVELS, LEVEL_LABEL, toBase, fromBase, entryUnit, savedAs, formatAmount, takeChoices } from '../lib/units';
 import { WithKitchen } from './KitchenPages';
@@ -62,6 +62,11 @@ function ItemForm({ editing = false }) {
     if (from) { const c = CATALOG.find((x) => x.id === from); return c ? defaultsFor(c, active, user) : 'missing'; }
     const my = params.get('my');
     if (my) { if (!mine) return null; const m = mine.find((x) => x.id === my); return m ? defaultsFor(m, active, user) : 'missing'; }
+    // A typed name that is a catalogue item ("onions") starts with its usual
+    // unit (kg), not pieces.
+    const known = CATALOG.find((c) => nameKey(c.name) === nameKey(params.get('name') || ''));
+    if (known) return { ...defaultsFor(known, active, user), location: pickSpot(params.get('location') || known.location, active.locations),
+      brand: params.get('brand') || null, calories: params.get('calories') || null };
     return defaultsFor({ name: params.get('name') || '', location: params.get('location'), mode: 'amount', amount: 1, unit: 'pieces',
       brand: params.get('brand') || null, calories: params.get('calories') || null }, active, user);
   }, [editing, id, items, mine, params, active, user]);

@@ -15,8 +15,18 @@ export const LEVEL_LABEL = { low: 'Low', half: 'Half', full: 'Full' };
 
 const round = (n) => Math.round(n * 1000) / 1000;
 
+// The unit an amount is stored in: 'kg' -> 'g', 'l' -> 'ml'. Throws on
+// anything else, so a typo can never turn 1500 g into 1500 pieces.
+export function baseOf(unit) {
+  const hit = TO_BASE[String(unit || '').toLowerCase()];
+  if (!hit) throw new Error(`Unknown unit "${unit}"`);
+  return hit[0];
+}
+
 export function toBase(value, unit) {
-  const [base, factor] = TO_BASE[unit] || ['pieces', 1];
+  const hit = TO_BASE[String(unit || '').toLowerCase()];
+  if (!hit) throw new Error(`Unknown unit "${unit}"`);
+  const [base, factor] = hit;
   return { amount: round(Number(value) * factor), unit: base };
 }
 
@@ -49,6 +59,22 @@ export function formatAmount(item) {
   if (item.unit === 'ml') return a >= 1000 ? `${fmt(a / 1000)} L` : `${fmt(a)} ml`;
   return `${fmt(a)} ${nounFor(a, item.noun)}`;
 }
+
+// Totals per stored unit, so grams and pieces are never added together:
+// [{ unit: 'g', amount: 1500, noun: null }, { unit: 'pieces', amount: 3, noun: null }].
+export function totalsByUnit(batches) {
+  const out = [];
+  for (const b of batches || []) {
+    if (b.mode === 'level') continue;
+    let t = out.find((x) => x.unit === b.unit);
+    if (!t) { t = { unit: b.unit, amount: 0, noun: b.noun || null }; out.push(t); }
+    t.amount = round(t.amount + (Number(b.amount) || 0));
+  }
+  return out;
+}
+
+// "1.5 kg", or "1.5 kg + 3 pieces" when the batches use different units.
+export const formatTotals = (batches) => totalsByUnit(batches).map((t) => formatAmount({ mode: 'amount', ...t })).join(' + ');
 
 // "Saved as 1.5 kg" hint under the amount (shown when the unit changes).
 export function savedAs(value, unit) {

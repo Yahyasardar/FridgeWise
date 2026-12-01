@@ -12,6 +12,7 @@
 //     listedFor ('low' | 'finished' | null: staple already put on the list), setBy, setByName, updatedAt
 import { daysBetween } from './notifications.js';
 import { PRICES } from './prices.js';
+import { formatTotals } from './units.js';
 
 export const stockId = (nk) => String(nk || 'item').replace(/\s+/g, '-').slice(0, 100) || 'item';
 export const SUGGEST_FINISHED_DAYS = 14;
@@ -30,14 +31,17 @@ export function lowState(batches, nk, catalog, setting) {
   if (!batches.length) return 'finished';
   const amountOnes = batches.filter((b) => b.mode !== 'level');
   if (!amountOnes.length) return batches.every((b) => b.level === 'low') ? 'low' : null;
-  const total = amountOnes.reduce((s, b) => s + (Number(b.amount) || 0), 0);
+  // Only add up batches in one unit (grams and pieces don't mix): the
+  // threshold's unit, else the catalogue's, else the first batch's.
+  const c = (catalog || []).find((x) => x.name.toLowerCase() === nk || x.nameKey === nk);
+  const wanted = [setting && setting.unit, c && c.unit, amountOnes[0].unit].find((u) => u && amountOnes.some((b) => b.unit === u));
+  const unit = wanted || amountOnes[0].unit;
+  const total = amountOnes.filter((b) => b.unit === unit).reduce((s, b) => s + (Number(b.amount) || 0), 0);
   if (total <= 0) return 'finished';
-  const unit = amountOnes[0].unit;
   if (setting && Number.isFinite(setting.lowAt) && setting.lowAt !== null && (!setting.unit || setting.unit === unit)) {
     return total <= setting.lowAt ? 'low' : null;
   }
   if (unit === 'pieces' && total < 1) return 'low';
-  const c = (catalog || []).find((x) => x.name.toLowerCase() === nk || x.nameKey === nk);
   if (c && c.unit === unit && c.amount && total < c.amount * 0.2) return 'low';
   return null;
 }
@@ -48,10 +52,12 @@ export function onHand(nk, items, today) {
     .sort((a, b) => (a.expiry || '9999').localeCompare(b.expiry || '9999'));
   if (!list.length) return null;
   const amountOnes = list.filter((b) => b.mode !== 'level');
+  const unit = (amountOnes[0] || list[0]).unit;
   return {
     name: list[0].name,
-    total: amountOnes.reduce((s, b) => s + (Number(b.amount) || 0), 0),
-    unit: (amountOnes[0] || list[0]).unit,
+    total: amountOnes.filter((b) => b.unit === unit).reduce((s, b) => s + (Number(b.amount) || 0), 0),
+    unit,
+    amountText: formatTotals(amountOnes), // every unit, e.g. "1.5 kg + 3 pieces"
     noun: (amountOnes[0] || list[0]).noun || null,
     mode: amountOnes.length ? 'amount' : 'level',
     level: amountOnes.length ? null : list[0].level,

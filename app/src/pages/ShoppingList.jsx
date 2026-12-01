@@ -137,11 +137,15 @@ function ListBody({ scope, kitchen }) {
   );
 }
 
+// The unit to type a catalogue item's amount in: kg for g items, L for ml items.
+const unitFor = (c) => (c.unit === 'g' ? 'kg' : c.unit === 'ml' ? 'l' : 'pieces');
+
 // F42: warn before adding something that's already in stock.
 function AddBar({ scope, kitchen, items, list, onAdd }) {
   const [name, setName] = useState('');
   const [qty, setQty] = useState('');
   const [unit, setUnit] = useState('pieces');
+  const [unitTouched, setUnitTouched] = useState(false); // picked by hand, so don't guess
   const [warn, setWarn] = useState(null);
   const matches = useMemo(() => (name.trim().length >= 2 ? searchCatalog(name).slice(0, 6) : []), [name]);
 
@@ -151,7 +155,7 @@ function AddBar({ scope, kitchen, items, list, onAdd }) {
     if (qty !== '' && Number(qty) > 0) { const b = toBase(Number(qty), unit); f.amount = b.amount; f.unit = b.unit; }
     return f;
   };
-  const reset = () => { setName(''); setQty(''); setWarn(null); };
+  const reset = () => { setName(''); setQty(''); setWarn(null); setUnit('pieces'); setUnitTouched(false); };
   const submit = (e) => {
     e.preventDefault();
     if (!name.trim()) return;
@@ -161,7 +165,7 @@ function AddBar({ scope, kitchen, items, list, onAdd }) {
     if (already || have) { setWarn({ already, have }); return; }
     onAdd(fields()); reset();
   };
-  const pick = (c) => { setName(c.name); setUnit(c.unit === 'g' ? 'kg' : c.unit === 'ml' ? 'l' : 'pieces'); };
+  const pick = (c) => { setName(c.name); setUnit(unitFor(c)); setUnitTouched(false); };
 
   return (
     <section aria-labelledby="add-h" className="card" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -170,7 +174,13 @@ function AddBar({ scope, kitchen, items, list, onAdd }) {
         <div className="field" style={{ flex: '1 1 240px' }}>
           <label className="label" htmlFor="g-name">Add to {scope.kind === 'kitchen' ? 'the kitchen list' : 'my list'}</label>
           <input id="g-name" className="input" value={name} autoComplete="off" placeholder="e.g. Milk, atta, eggs"
-            onChange={(e) => { setName(e.target.value); setWarn(null); }} />
+            onChange={(e) => {
+              setName(e.target.value); setWarn(null);
+              // Typed "Onions" without picking a suggestion: switch to the catalogue's
+              // unit (kg), so "1500" isn't saved as 1500 pieces. Not if the unit was picked by hand.
+              const c = CATALOG.find((x) => nameKey(x.name) === nameKey(e.target.value));
+              if (c && !unitTouched) setUnit(unitFor(c));
+            }} />
         </div>
         <div className="field" style={{ flex: '0 0 96px' }}>
           <label className="label" htmlFor="g-qty">Amount</label>
@@ -178,7 +188,7 @@ function AddBar({ scope, kitchen, items, list, onAdd }) {
         </div>
         <div className="field" style={{ flex: '0 0 110px' }}>
           <label className="label" htmlFor="g-unit">Unit</label>
-          <select id="g-unit" className="input" value={unit} onChange={(e) => setUnit(e.target.value)}>
+          <select id="g-unit" className="input" value={unit} onChange={(e) => { setUnit(e.target.value); setUnitTouched(true); }}>
             {['pieces', 'g', 'kg', 'ml', 'l'].map((u) => <option key={u} value={u}>{u === 'l' ? 'L' : u}</option>)}
           </select>
         </div>
@@ -194,7 +204,7 @@ function AddBar({ scope, kitchen, items, list, onAdd }) {
           <span style={{ flex: '1 1 260px' }}>
             {warn.already && <><strong>{warn.already.name}</strong> is already on this list. </>}
             {warn.have && (
-              <>You already have <strong>{warn.have.mode === 'level' ? `${LEVEL_LABEL[warn.have.level] || 'some'} ${warn.have.name}` : `${formatAmount({ mode: 'amount', amount: warn.have.total, unit: warn.have.unit, noun: warn.have.noun })} of ${warn.have.name}`}</strong>
+              <>You already have <strong>{warn.have.mode === 'level' ? `${LEVEL_LABEL[warn.have.level] || 'some'} ${warn.have.name}` : `${warn.have.amountText} of ${warn.have.name}`}</strong>
                 {warn.have.expiry ? ` (${warn.have.dateType === 'use-by' ? 'use by' : 'best before'} ${shortDate(warn.have.expiry)})` : ''} in {kitchen.name}. </>
             )}
             Add it anyway?

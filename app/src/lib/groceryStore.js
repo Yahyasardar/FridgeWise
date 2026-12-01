@@ -74,7 +74,11 @@ export async function addBasketToKitchen(kitchen, user, profile, scope, entries)
   const list = entries.map((e) => {
     const c = catalogFor(e.name, e.catalogId);
     const base = defaultsFor(c ? { ...c, catalogId: c.id } : { name: e.name, category: 'Other', location: 'Fridge', amount: 1, unit: 'pieces' }, kitchen, user);
-    if (e.amount && (!c || e.unit === base.unit) && base.mode === 'amount') base.amount = e.amount;
+    // Keep what was on the list: "1500 g" stays 1500 g, never 1500 pieces.
+    if (e.amount && e.unit) {
+      base.mode = 'amount'; base.level = null; base.amount = e.amount; base.unit = e.unit;
+      if (e.unit !== 'pieces') base.noun = null;
+    }
     // Shared kitchen list -> shared item; personal list -> yours.
     base.shared = scope.kind === 'kitchen' && kitchen.type === 'shared';
     return base;
