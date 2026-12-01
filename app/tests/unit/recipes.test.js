@@ -74,3 +74,41 @@ describe('TheMealDB format', () => {
     expect(steps(r.instructions)).toEqual(['Cut it.', 'Cook it.']);
   });
 });
+
+describe('Pakistani recipes', async () => {
+  const { PAKISTANI_RECIPES, isLocalRecipe } = await import('../../src/lib/pakistaniRecipes.js');
+  const { ALLERGEN_WORDS } = await import('../../src/lib/recipes.js');
+
+  it('are well formed, with unique pk- ids', () => {
+    const ids = PAKISTANI_RECIPES.map((x) => x.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const x of PAKISTANI_RECIPES) {
+      expect(isLocalRecipe(x.id)).toBe(true);
+      expect(x.area).toBe('Pakistani');
+      expect(x.ingredients.length).toBeGreaterThan(3);
+      expect(steps(x.instructions).length).toBeGreaterThan(2);
+    }
+  });
+
+  it('are suggested from a Pakistani kitchen', () => {
+    const ranked = rankRecipes(PAKISTANI_RECIPES, kw).map((x) => x.name);
+    expect(ranked).toContain('Chicken Karahi');
+    expect(ranked).toContain('Chicken Biryani');
+    expect(ranked[0]).toMatch(/Chicken/);          // chicken expires today
+  });
+
+  it('follow the halal and vegetarian checks', () => {
+    expect(rankRecipes(PAKISTANI_RECIPES, kw, { halal: true }).length).toBe(rankRecipes(PAKISTANI_RECIPES, kw).length);
+    expect(rankRecipes(PAKISTANI_RECIPES, kw, { vegetarian: true }).some((x) => /Chicken|Beef|Mutton|Fish/i.test(x.ingredients.map((i) => i.name).join()))).toBe(false);
+  });
+
+  it('atta counts as wheat, besan does not', () => {
+    const daal = [item('Masoor daal', 'masoor', 30), item('Basmati rice', 'basmati', 30), item('Onions', 'onions', 30), item('Beef', 'beef', 2), item('Atta', 'atta', 60)];
+    const k = kitchenKeywords(daal, TODAY, CATALOG);
+    const names = (d) => rankRecipes(PAKISTANI_RECIPES, k, d).map((x) => x.name);
+    expect(names({})).toContain('Masoor Daal with Rice');
+    expect(names({})).toContain('Beef Nihari');
+    expect(names({ allergens: ['Wheat / gluten'] })).not.toContain('Beef Nihari');
+    expect(ALLERGEN_WORDS['Wheat / gluten']).toContain(' atta');
+  });
+});

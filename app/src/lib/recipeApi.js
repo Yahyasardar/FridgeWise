@@ -2,6 +2,7 @@
 // recipes stay readable offline, and the free API isn't asked twice for the
 // same thing. Search results are fresh for a day, recipe details for 30 days.
 import { fromMealDb } from './recipes.js';
+import { PAKISTANI_RECIPES, isLocalRecipe, localRecipe } from './pakistaniRecipes.js';
 
 const BASE = 'https://www.themealdb.com/api/json/v1/1/';
 const DAY = 864e5;
@@ -53,21 +54,28 @@ export const mealsWith = (ingredient) => cached('with:' + ingredient.toLowerCase
   return (j.meals || []).map((m) => String(m.idMeal));
 });
 
-export const getRecipe = (id) => cached('meal:' + id, 30 * DAY, async () => {
+// Our own Pakistani recipes ship with the app, so they never hit the network.
+export const getRecipe = (id) => (isLocalRecipe(id)
+  ? (localRecipe(id) ? Promise.resolve(localRecipe(id)) : Promise.reject(Object.assign(new Error('not-found'), { code: 'recipes/not-found' })))
+  : cachedMealDb(id));
+
+const cachedMealDb = (id) => cached('meal:' + id, 30 * DAY, async () => {
   const j = await getJson('lookup.php?i=' + encodeURIComponent(id));
   if (!j.meals || !j.meals[0]) throw Object.assign(new Error('not-found'), { code: 'recipes/not-found' });
   return fromMealDb(j.meals[0]);
 });
 
-export const cachedRecipe = (id) => { const c = read('meal:' + id, Infinity); return c ? c.data : null; };
+export const cachedRecipe = (id) => { if (isLocalRecipe(id)) return localRecipe(id); const c = read('meal:' + id, Infinity); return c ? c.data : null; };
 
 // Recipes worth checking for these ingredients: the ones that use the most
-// of them come first. Fetches up to `max` full recipes.
+// of them come first. Fetches up to `max` full recipes from TheMealDB, and
+// always adds the Pakistani recipes (rankRecipes drops the ones that don't fit).
+// If TheMealDB can't be reached, the Pakistani recipes are still suggested.
 export async function candidates(terms, max = 24) {
   const hits = new Map();
   const lists = await Promise.all(terms.map((t) => mealsWith(t).catch(() => [])));
   lists.forEach((ids, i) => ids.forEach((id) => hits.set(id, (hits.get(id) || 0) + (terms.length - i) / terms.length + 1)));
   const ids = [...hits.entries()].sort((a, b) => b[1] - a[1]).slice(0, max).map(([id]) => id);
   const out = await Promise.all(ids.map((id) => getRecipe(id).catch(() => null)));
-  return out.filter(Boolean);
+  return [...out.filter(Boolean), ...PAKISTANI_RECIPES];
 }

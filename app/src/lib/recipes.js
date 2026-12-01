@@ -1,5 +1,6 @@
 // Epic 8: recipe rules (F52–F57, SRS FR7.1–FR7.8). Pure logic, no network,
-// so it can be unit-tested. Recipes come from TheMealDB (src/lib/recipeApi.js).
+// so it can be unit-tested. Recipes come from TheMealDB (src/lib/recipeApi.js)
+// plus the team's own Pakistani recipes (src/lib/pakistaniRecipes.js).
 //
 // A recipe here: { id, name, thumb, category, area, tags, instructions,
 //   youtube, ingredients: [{ name, measure }] }
@@ -39,7 +40,7 @@ const ASSUMED = ['water', 'salt', 'pepper', 'black pepper', 'sea salt', 'kosher 
 // Seasonings, oils and flavourings: listed as missing if you don't have them,
 // but not counted towards "missing more than half" (Q71), which is about the
 // main ingredients. Otherwise almost every recipe would be hidden.
-const SEASONING = ['oil', 'spice', 'powder', 'seasoning', 'masala', 'cumin', 'turmeric', 'paprika', 'chilli flakes', 'chili flakes', 'cinnamon', 'cardamom', 'clove', 'nutmeg', 'thyme', 'oregano', 'basil', 'bay lea', 'rosemary', 'sage', 'dill', 'parsley', 'mint', 'coriander', 'cilantro', 'fenugreek', 'fennel seed', 'mustard', 'saffron', 'allspice', 'star anise', 'vanilla', 'sugar', 'honey', 'vinegar', 'soy sauce', 'stock', 'bouillon', 'garlic', 'ginger', 'lemon juice', 'lime juice', 'zest', 'tomato puree', 'tomato paste', 'ketchup', 'worcestershire', 'tabasco', 'hot sauce', 'baking powder', 'bicarbonate', 'yeast', 'cornstarch', 'cornflour', 'corn flour', 'seeds', 'herbs', 'chives', 'tarragon', 'marjoram', 'sesame', 'harissa', 'curry paste', 'ras el hanout'];
+const SEASONING = ['oil', 'spice', 'powder', 'seasoning', 'masala', 'cumin', 'turmeric', 'paprika', 'chilli flakes', 'chili flakes', 'cinnamon', 'cardamom', 'clove', 'nutmeg', 'thyme', 'oregano', 'basil', 'bay lea', 'rosemary', 'sage', 'dill', 'parsley', 'mint', 'coriander', 'cilantro', 'fenugreek', 'fennel seed', 'mustard', 'saffron', 'allspice', 'star anise', 'vanilla', 'sugar', 'honey', 'vinegar', 'soy sauce', 'stock', 'bouillon', 'garlic', 'ginger', 'lemon juice', 'lime juice', 'zest', 'tomato puree', 'tomato paste', 'ketchup', 'worcestershire', 'tabasco', 'hot sauce', 'baking powder', 'bicarbonate', 'yeast', 'cornstarch', 'cornflour', 'corn flour', 'seeds', 'herbs', 'chives', 'tarragon', 'marjoram', 'sesame', 'harissa', 'curry paste', 'ras el hanout', 'ghee', 'ajwain', 'curry lea', 'red chilli', 'anardana', 'pomegranate seed'];
 export const isSeasoning = (name) => has(norm(name), SEASONING);
 
 // FR7.4: allergens are a hard exclusion (never shown).
@@ -48,7 +49,7 @@ export const ALLERGEN_WORDS = {
   'Tree nuts': ['almond', 'cashew', 'walnut', 'pecan', 'hazelnut', 'hazlenut', 'pistachio', 'pine nut', 'macadamia', 'brazil nut', 'chestnut', 'marzipan', 'nutella', 'praline'],
   Milk: ['milk', 'butter', 'cheese', 'cream', 'yogurt', 'yoghurt', 'ghee', 'paneer', 'mozzarella', 'parmesan', 'cheddar', 'ricotta', 'mascarpone', 'feta', 'custard', 'creme fraiche', 'fromage', 'brie', 'gouda', 'gruy', 'pecorino', 'stilton', 'curd', 'whey', 'ice cream', 'condensed'],
   Eggs: ['egg', 'mayonnaise', 'meringue'],
-  'Wheat / gluten': ['flour', 'bread', 'pasta', 'spaghetti', 'noodle', 'naan', 'tortilla', 'couscous', 'bulgur', 'breadcrumb', 'pastry', 'lasagne', 'macaroni', 'penne', 'rigatoni', 'farfalle', 'tagliatelle', 'fettuccine', 'linguine', 'pappardelle', 'semolina', 'barley', 'rye', 'biscuit', 'bun', 'baguette', 'ciabatta', 'muffin', 'pita', 'udon', 'wonton', 'soy sauce', 'worcestershire', 'stout', 'beer', 'khus khus'],
+  'Wheat / gluten': ['flour', 'bread', 'pasta', 'spaghetti', 'noodle', 'naan', 'tortilla', 'couscous', 'bulgur', 'breadcrumb', 'pastry', 'lasagne', 'macaroni', 'penne', 'rigatoni', 'farfalle', 'tagliatelle', 'fettuccine', 'linguine', 'pappardelle', 'semolina', 'barley', 'rye', 'biscuit', 'bun', 'baguette', 'ciabatta', 'muffin', 'pita', 'udon', 'wonton', 'soy sauce', 'worcestershire', 'stout', 'beer', 'khus khus', ' atta', 'maida', 'paratha', 'chapati'],
   Soy: ['soy', 'soya', 'tofu', 'edamame', 'miso', 'doubanjiang', 'black bean sauce'],
   Fish: ['fish', 'salmon', 'tuna', 'cod', 'haddock', 'mackerel', 'sardine', 'anchov', 'herring', 'snapper', 'monkfish', 'barramundi', 'pilchard', 'trout'],
   Shellfish: ['prawn', 'shrimp', 'crab', 'lobster', 'mussel', 'clam', 'oyster', 'scallop', 'squid', 'calamari', 'langoustine'],

@@ -20,6 +20,14 @@ import { addToList } from '../lib/groceryStore';
 const HeartGlyph = ({ on, ...p }) => <Svg sw={2.2} size={20} {...p}><path d="M12 20s-7-4.4-9-8.6C1.6 8.4 3.4 5 6.8 5c2 0 3.4 1.1 4.2 2.4C11.8 6.1 13.2 5 15.2 5c3.4 0 5.2 3.4 3.8 6.4C19 15.6 12 20 12 20z" fill={on ? 'currentColor' : 'none'} /></Svg>;
 const MISMATCH_KEY = 'fw-show-diet-mismatches';
 const readFlag = () => { try { return localStorage.getItem(MISMATCH_KEY) === '1'; } catch { return false; } };
+const CUISINE_KEY = 'fw-recipe-cuisine';
+const readCuisine = () => { try { return localStorage.getItem(CUISINE_KEY) === 'Pakistani' ? 'Pakistani' : 'all'; } catch { return 'all'; } };
+
+// Our Pakistani recipes have no photo: show a plain tile with the dish's initial.
+function Thumb({ r, preview }) {
+  if (r.thumb) return <img src={preview ? r.thumb + '/preview' : r.thumb} alt="" loading="lazy" style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', background: 'var(--cream)' }} />;
+  return <span aria-hidden="true" style={{ width: '100%', aspectRatio: '4 / 3', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--mint-tint)', color: '#1F5E37', fontSize: 56, fontWeight: 800 }}>{String(r.name || '?').charAt(0)}</span>;
+}
 
 function useFavourites(uid) {
   const [favs, setFavs] = useState(null);
@@ -41,6 +49,7 @@ export function Recipes() {
   const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(false);
   const [showMismatches, setShowMismatches] = useState(readFlag);
+  const [cuisine, setCuisine] = useState(readCuisine);
   const dietary = (profile && profile.dietary) || {};
 
   const keywords = useMemo(() => kitchenKeywords(items || [], todayISO(), CATALOG), [items]);
@@ -57,7 +66,9 @@ export function Recipes() {
     return () => { gone = true; };
   }, [termsKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const ranked = useMemo(() => rankRecipes(all || [], keywords, dietary, { showMismatches }), [all, keywords, dietary, showMismatches]);
+  const ranked = useMemo(() => rankRecipes((all || []).filter((r) => cuisine === 'all' || r.area === cuisine), keywords, dietary, { showMismatches }),
+    [all, keywords, dietary, showMismatches, cuisine]);
+  const pickCuisine = (c) => { setCuisine(c); setPage(0); try { localStorage.setItem(CUISINE_KEY, c); } catch { /* ignore */ } };
   const pages = Math.max(1, Math.ceil(ranked.length / PAGE_SIZE));
   const shown = ranked.slice((page % pages) * PAGE_SIZE, (page % pages) * PAGE_SIZE + PAGE_SIZE);
   const favIds = new Set((favs || []).map((f) => f.id));
@@ -80,6 +91,10 @@ export function Recipes() {
               : `From what's in ${active.name}, using things that expire soonest first.`}
             {diet.length ? <> Following your preferences: {diet.join(', ')}. <Link to="/settings/preferences">Change</Link></> : <> <Link to="/settings/preferences">Set dietary preferences</Link></>}
           </p>
+          <div className="seg" role="radiogroup" aria-label="Cuisine" style={{ maxWidth: 360 }}>
+            <button type="button" role="radio" aria-checked={cuisine === 'all'} onClick={() => pickCuisine('all')}>All cuisines</button>
+            <button type="button" role="radio" aria-checked={cuisine === 'Pakistani'} onClick={() => pickCuisine('Pakistani')}>Pakistani</button>
+          </div>
           {(dietary.vegetarian || dietary.halal) && (
             <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 15, fontWeight: 700 }}>
               <input type="checkbox" checked={showMismatches} style={{ width: 22, height: 22 }}
@@ -92,7 +107,7 @@ export function Recipes() {
           {active && items && !terms.length && <p className="small" style={{ fontSize: 15 }}>Add some food to {active.name} (meat, vegetables, rice, daal…) and recipes will show up here.</p>}
           {(loading || (active && !items)) && <div role="status" aria-label="Finding recipes" style={{ padding: 32, display: 'flex', justifyContent: 'center' }}><span className="spinner" /></div>}
           {!loading && all && terms.length > 0 && ranked.length === 0 && (
-            <p className="small" style={{ fontSize: 15 }}>No good matches right now. Recipes missing more than half their ingredients, desserts{diet.length ? ' and ones that don’t fit your preferences' : ''} are left out.</p>
+            <p className="small" style={{ fontSize: 15 }}>No good matches right now. {cuisine !== 'all' ? `Showing ${cuisine} dishes only. ` : ''}Recipes missing more than half their ingredients, desserts{diet.length ? ' and ones that don’t fit your preferences' : ''} are left out.</p>
           )}
           {!loading && shown.length > 0 && (
             <>
@@ -104,7 +119,7 @@ export function Recipes() {
                   <RefreshGlyph size={18} /> Show 5 more ideas
                 </button>
               )}
-              <p className="small" style={{ margin: 0 }}>Recipes from TheMealDB. Matching is automatic, so check the ingredients, especially for allergies.</p>
+              <p className="small" style={{ margin: 0 }}>Recipes from TheMealDB, plus Pakistani dishes written by the FridgeWise team. Matching is automatic, so check the ingredients, especially for allergies.</p>
             </>
           )}
         </div>
@@ -118,7 +133,7 @@ function RecipeCard({ r, fav, uid }) {
   return (
     <article className="card" style={{ padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
       <Link to={`/recipes/${r.id}`} style={{ textDecoration: 'none', display: 'flex', flexDirection: 'column', flexGrow: 1 }}>
-        {r.thumb && <img src={r.thumb + '/preview'} alt="" loading="lazy" style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', background: 'var(--cream)' }} />}
+        <Thumb r={r} preview />
         <span style={{ padding: '14px 16px 4px', display: 'flex', flexDirection: 'column', gap: 6 }}>
           <span style={{ fontSize: 17, fontWeight: 800, lineHeight: 1.25 }}>{r.name}</span>
           <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--muted)' }}>{[r.area, r.category].filter(Boolean).join(' · ')}</span>
@@ -143,7 +158,7 @@ function Favourites({ favs }) {
     <div style={{ marginTop: 20, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 16, maxWidth: 1080 }}>
       {favs.map((f) => (
         <Link key={f.id} to={`/recipes/${f.id}`} className="card" style={{ padding: 0, overflow: 'hidden', textDecoration: 'none' }}>
-          {f.thumb && <img src={f.thumb + '/preview'} alt="" loading="lazy" style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', background: 'var(--cream)' }} />}
+          <Thumb r={f} preview />
           <span style={{ display: 'block', padding: '14px 16px', fontSize: 17, fontWeight: 800 }}>{f.name}</span>
         </Link>
       ))}
