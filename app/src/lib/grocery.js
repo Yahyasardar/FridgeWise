@@ -71,9 +71,12 @@ const openKeys = (list) => new Set((list || []).filter((e) => !e.checked).map((e
 // F44: staples that are low or finished and not on the list yet. A staple
 // is put on once per run-down: after someone deletes it from the list it
 // stays off until the item is restocked (listedFor resets).
+export const stapleEntryId = (nk) => 'staple-' + stockId(nk);
+
 export function staplePlan({ items, stock, list, catalog, today }) {
   const groups = byNameKey(fresh(items, today));
   const onList = openKeys(list);
+  const byId = new Map((list || []).map((e) => [e.id, e]));
   const add = [];
   const reset = [];
   for (const s of stock) {
@@ -81,7 +84,10 @@ export function staplePlan({ items, stock, list, catalog, today }) {
     const state = lowState(groups.get(s.nameKey) || [], s.nameKey, catalog, s);
     if (!state) { if (s.listedFor) reset.push(s); continue; }
     if (onList.has(s.nameKey) || s.listedFor) continue;
-    add.push({ stock: s, state });
+    // A ticked entry from the last run-down may still sit in the basket
+    // under the same id: reuse it (rewriting it as a new entry is refused
+    // when someone else had added it).
+    add.push({ stock: s, state, existing: byId.get(stapleEntryId(s.nameKey)) || null });
   }
   return { add, reset };
 }
@@ -108,10 +114,14 @@ export function suggestions({ items, stock, removed, list, catalog, today }) {
   for (const s of stock) {
     if (s.staple && !groups.has(s.nameKey) && !all.has(s.nameKey)) put(s.nameKey, { name: s.name, kind: 'finished', reason: 'Finished (always keep in stock)' });
   }
-  const recent = (removed || []).filter((r) => r.how === 'used' && r.at && r.at.toMillis && Date.now() - r.at.toMillis() < SUGGEST_FINISHED_DAYS * 864e5);
+  const recent = (removed || []).filter((r) => r.at && r.at.toMillis && Date.now() - r.at.toMillis() < SUGGEST_FINISHED_DAYS * 864e5);
   for (const r of recent) {
     if (all.has(r.nameKey)) continue;
-    put(r.nameKey, { name: r.name, kind: 'finished', reason: 'Finished recently', catalogId: (r.item && r.item.catalogId) || null });
+    const catalogId = (r.item && r.item.catalogId) || null;
+    // Expired batches go to the waste log by themselves (Epic 4), so they
+    // are no longer in `items`: suggest them from the log instead.
+    if (r.how === 'wasted' && r.auto) put(r.nameKey, { name: r.name, kind: 'expired', reason: 'Expired', catalogId, expiry: (r.item && r.item.expiry) || null });
+    else if (r.how === 'used') put(r.nameKey, { name: r.name, kind: 'finished', reason: 'Finished recently', catalogId });
   }
   const rank = { low: 0, finished: 1, expired: 2 };
   return [...out.values()].sort((a, b) => rank[a.kind] - rank[b.kind] || a.name.localeCompare(b.name));

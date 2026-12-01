@@ -86,3 +86,20 @@ describe('list order', () => {
     expect(l.map((x) => x.id)).toEqual(['c', 'b', 'a']);
   });
 });
+
+describe('after expired items go to the waste log by themselves (Epic 4)', () => {
+  it('still suggests them as Expired, from the waste log', () => {
+    const removed = [
+      { how: 'wasted', auto: true, nameKey: 'yoghurt', name: 'Yoghurt', at: ts(3600e3), item: { catalogId: 'yoghurt', expiry: addDays(TODAY, -1) } },
+      { how: 'wasted', nameKey: 'bread', name: 'Bread', at: ts(3600e3), item: {} }   // thrown out by hand: not suggested
+    ];
+    const s = suggestions({ items: [], stock: [], removed, list: [], catalog: CATALOG, today: TODAY });
+    expect(s).toEqual([expect.objectContaining({ nameKey: 'yoghurt', kind: 'expired', reason: 'Expired', expiry: addDays(TODAY, -1) })]);
+  });
+  it('a staple ticked off last time is reused, not written again as a new entry', () => {
+    const stock = [{ id: 'salt', nameKey: 'salt', name: 'Salt', staple: true }];
+    const list = [{ id: 'staple-salt', nameKey: 'salt', checked: true, addedBy: 'someone-else' }];
+    const p = staplePlan({ items: [], stock, list, catalog: CATALOG, today: TODAY });
+    expect(p.add).toEqual([expect.objectContaining({ state: 'finished', existing: list[0] })]);
+  });
+});

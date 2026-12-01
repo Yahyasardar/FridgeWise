@@ -8,7 +8,7 @@ import {
 import { db } from '../firebase';
 import { CATALOG, nameKey } from './catalog';
 import { addMany, defaultsFor, todayISO } from './items';
-import { stockId } from './grocery.js';
+import { stockId, stapleEntryId } from './grocery.js';
 import { queued } from './sync';
 
 export const listCol = (scope) => (scope.kind === 'kitchen'
@@ -53,7 +53,8 @@ function entryFields(user, profile, f) {
 // F41. Resolves straight away offline (the write is queued).
 export function addToList(scope, user, profile, fields) {
   const ref = doc(listCol(scope));
-  queued(setDoc(ref, entryFields(user, profile, fields)), `Adding ${fields.name} to the list`).catch(() => {});
+  // The screen has already moved on, so a refusal must show the "Not saved" notice.
+  queued(setDoc(ref, entryFields(user, profile, fields)), `Adding ${fields.name} to the list`, { notify: true }).catch(() => {});
   return ref.id;
 }
 
@@ -108,10 +109,11 @@ export function saveStock(kitchenId, user, profile, item, changes) {
 export function syncStaples(kitchen, user, profile, plan) {
   if (!plan.add.length && !plan.reset.length) return;
   const batch = writeBatch(db);
-  for (const { stock, state } of plan.add) {
-    batch.set(doc(listCol({ kind: 'kitchen', id: kitchen.id }), 'staple-' + stockId(stock.nameKey)), entryFields(user, profile, {
-      name: stock.name, auto: 'staple', reason: state === 'finished' ? 'Staple · finished' : 'Staple · running low'
-    }));
+  for (const { stock, state, existing } of plan.add) {
+    const ref = doc(listCol({ kind: 'kitchen', id: kitchen.id }), stapleEntryId(stock.nameKey));
+    const reason = state === 'finished' ? 'Staple · finished' : 'Staple · running low';
+    if (existing) batch.update(ref, { checked: false, checkedBy: null, checkedAt: null, auto: 'staple', reason, updatedAt: serverTimestamp() });
+    else batch.set(ref, entryFields(user, profile, { name: stock.name, auto: 'staple', reason }));
     batch.update(doc(stockCol(kitchen.id), stock.id), { listedFor: state, updatedAt: serverTimestamp() });
   }
   for (const s of plan.reset) batch.update(doc(stockCol(kitchen.id), s.id), { listedFor: deleteField(), updatedAt: serverTimestamp() });

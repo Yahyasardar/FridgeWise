@@ -8,14 +8,19 @@ import { initials } from './kitchenUi';
 
 // ---------- live data ----------
 
+// Items are kept with the kitchen they came from: right after switching
+// kitchens, the previous kitchen's items are never handed back for the new
+// one (that would send auto-waste and staple writes to the wrong kitchen).
 export function useItems(kitchenId) {
-  const [items, setItems] = useState(null);
+  const [state, setState] = useState({ kitchenId: null, items: null });
   useEffect(() => {
-    setItems(null);
+    setState({ kitchenId, items: null });
     if (!kitchenId) return undefined;
-    return watchItems(kitchenId, (list) => setItems(list.filter((i) => i.mode === 'level' || (Number(i.amount) || 0) > 0)), () => setItems([]));
+    return watchItems(kitchenId,
+      (list) => setState({ kitchenId, items: list.filter((i) => i.mode === 'level' || (Number(i.amount) || 0) > 0) }),
+      () => setState({ kitchenId, items: [] }));
   }, [kitchenId]);
-  return items;
+  return state.kitchenId === kitchenId ? state.items : null;
 }
 
 export function useMembers(kitchenId) {
