@@ -90,7 +90,7 @@ export function renderCodeEmail({ code, minutes, purpose = 'reset' }) {
             <td style="padding:0 4px 20px">
               <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                 <tr>
-                  <td width="40" height="40" align="center" valign="middle" bgcolor="${C.coral}" style="width:40px;height:40px;border-radius:12px;background:${C.coral};font-family:${DISPLAY};font-size:22px;font-weight:800;color:${C.ink}">F</td>
+                  <td width="44" height="44" align="center" valign="middle" bgcolor="${C.mint}" style="width:44px;height:44px;border-radius:13px;background:${C.mint}"><img src="${SITE}/icons/frij-email-96.png" width="44" height="44" alt="Frij" style="display:block;width:44px;height:44px;border:0;border-radius:13px"></td>
                   <td style="padding-left:10px;font-family:${DISPLAY};font-size:24px;font-weight:800;color:${C.ink}">FridgeWise</td>
                 </tr>
               </table>

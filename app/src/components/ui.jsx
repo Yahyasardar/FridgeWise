@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FridgeIcon, EyeIcon, CheckIcon, CircleIcon, AlertIcon, WifiOffIcon } from './Icons';
+import { FrijMark, EyeIcon, CheckIcon, CircleIcon, AlertIcon, WifiOffIcon } from './Icons';
 import { checkPassword } from '../lib/passwordRules';
 import { state as syncState, subscribe as subscribeSync } from '../lib/sync';
 
 export function Logo({ to = '/' }) {
   return (
     <Link to={to} className="logo" aria-label="FridgeWise home">
-      <span className="logo-mark"><FridgeIcon /></span>
+      <span className="logo-mark"><FrijMark size="100%" /></span>
       <span className="logo-word">FridgeWise</span>
     </Link>
   );

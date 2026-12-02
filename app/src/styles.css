@@ -50,7 +50,7 @@ a:hover { color: #000; }
 
 /* Brand */
 .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
-.logo-mark { width: 44px; height: 44px; border-radius: 14px; background: var(--coral); box-shadow: 0 3px 0 var(--coral-edge); display: flex; align-items: center; justify-content: center; }
+.logo-mark { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }
 .logo-word { font-family: var(--display); font-size: 28px; font-weight: 800; line-height: 1; color: var(--cocoa); }
 
 /* Type */

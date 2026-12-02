@@ -60,3 +60,20 @@ export const LeafIcon = () => (
 export const WifiOffIcon = () => (
   <svg {...base} width="18" height="18" viewBox="0 0 24 24" strokeWidth="2.2"><path d="M2 2l20 20" /><path d="M8.5 16.5a5 5 0 0 1 7 0" /><path d="M5 12.9a10 10 0 0 1 5.2-2.7" /><path d="M19 12.9a10 10 0 0 0-2.3-1.6" /><path d="M12 20h.01" /></svg>
 );
+
+// Frij, the FridgeWise mascot and logo. Same artwork as public/icon.svg.
+export const FrijMark = ({ size = 44, title }) => (
+  <svg width={size} height={size} viewBox="0 0 120 120" role={title ? 'img' : undefined} aria-hidden={title ? undefined : 'true'} aria-label={title} style={{ display: 'block', flexShrink: 0 }}>
+    <rect width="120" height="120" rx="30" fill="#A8DDB5" />
+    <path d="M60 22c0-9 6-15 17-15 0 10-6 15-17 15z" fill="#2F7A4A" stroke="#3D3533" strokeWidth="3.5" strokeLinejoin="round" />
+    <path d="M60 22c-2-7-7-11-14-11 0 8 5 11 14 11z" fill="#2F7A4A" stroke="#3D3533" strokeWidth="3.5" strokeLinejoin="round" />
+    <rect x="32" y="22" width="56" height="86" rx="16" fill="#FFF9F0" stroke="#3D3533" strokeWidth="5" />
+    <path d="M32 50h56" stroke="#3D3533" strokeWidth="5" />
+    <rect x="40" y="30" width="5.5" height="12" rx="2.75" fill="#3D3533" />
+    <circle cx="51" cy="70" r="4.5" fill="#3D3533" />
+    <path d="M64 70q5-5 10 0" fill="none" stroke="#3D3533" strokeWidth="4" strokeLinecap="round" />
+    <path d="M50 84q10 9 20 0" fill="#FF7F79" stroke="#3D3533" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+    <circle cx="44" cy="80" r="4" fill="#FFB3AF" />
+    <circle cx="78" cy="80" r="4" fill="#FFB3AF" />
+  </svg>
+);

@@ -1,1 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#FF7F79"/><g fill="none" stroke="#3D3533" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><rect x="20" y="10" width="24" height="44" rx="6"/><path d="M20 28h24M27 16v5M27 34v7"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <title>FridgeWise</title>
+  <rect width="120" height="120" rx="30" fill="#A8DDB5"/>
+  <path d="M60 22c0-9 6-15 17-15 0 10-6 15-17 15z" fill="#2F7A4A" stroke="#3D3533" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M60 22c-2-7-7-11-14-11 0 8 5 11 14 11z" fill="#2F7A4A" stroke="#3D3533" stroke-width="3.5" stroke-linejoin="round"/>
+  <rect x="32" y="22" width="56" height="86" rx="16" fill="#FFF9F0" stroke="#3D3533" stroke-width="5"/>
+  <path d="M32 50h56" stroke="#3D3533" stroke-width="5"/>
+  <rect x="40" y="30" width="5.5" height="12" rx="2.75" fill="#3D3533"/>
+  <circle cx="51" cy="70" r="4.5" fill="#3D3533"/>
+  <path d="M64 70q5-5 10 0" fill="none" stroke="#3D3533" stroke-width="4" stroke-linecap="round"/>
+  <path d="M50 84q10 9 20 0" fill="#FF7F79" stroke="#3D3533" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="44" cy="80" r="4" fill="#FFB3AF"/>
+  <circle cx="78" cy="80" r="4" fill="#FFB3AF"/>
+</svg>

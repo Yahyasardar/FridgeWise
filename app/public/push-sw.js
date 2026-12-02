@@ -12,8 +12,8 @@ self.addEventListener('push', (event) => {
     body: msg.body || '',
     tag: msg.tag || 'fw',
     renotify: true,
-    icon: '/icon.svg',
-    badge: '/icon.svg',
+    icon: '/icons/icon-192.png',
+    badge: '/icons/badge-96.png',
     requireInteraction: msg.tag === 'fw-urgent',
     actions: (msg.actions || []).slice(0, 2),
     data: { url: msg.url || '/kitchen/expiry', token: msg.token || null }
