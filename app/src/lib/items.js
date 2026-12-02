@@ -226,7 +226,7 @@ export async function takeOut(kitchen, user, profile, batches, how, amount = nul
   const batch = writeBatch(db);
   let left = amount == null ? Infinity : amount;
   let taken = 0;
-  const entries = []; // returned so the screen can offer Undo
+  const entries = []; // the Recently removed records it made
   for (const b of sorted) {
     if (left <= 0) break;
     const has = b.mode === 'level' ? null : Number(b.amount) || 0;
@@ -265,11 +265,6 @@ export async function wasteExpired(kitchen, user, profile, b) {
     itemId: b.id, itemName: b.name, location: b.location || null, quantity: qty, at: serverTimestamp()
   });
   await batch.commit();
-}
-
-// "Undo" straight after taking out or deleting: put every part back.
-export async function undoRemoval(kitchen, user, profile, entries) {
-  for (const e of entries) await restore(kitchen, user, profile, e);
 }
 
 // F25: put a recently removed entry back.

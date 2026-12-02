@@ -11,7 +11,7 @@ import { Dialog, spotStyle, plural, toDate, shortDate, BackGlyph, PlusGlyph, Che
 import { useItems, useMembers, OwnerBadge, LevelBars, expiryInfo, dateLine, keepsAbout, Stepper, ExtraFields } from '../kitchen/itemUi';
 import { CATALOG, CATEGORIES, nameKey } from '../lib/catalog';
 import {
-  addItem, updateItem, deleteItem, setAmount, setLevel, takeOut, restore, undoRemoval, watchRemoved, watchMyItems,
+  addItem, updateItem, deleteItem, setAmount, setLevel, takeOut, restore, watchRemoved, watchMyItems,
   defaultsFor, pickSpot, groupKey, byExpiry, todayISO, REMOVED_DAYS
 } from '../lib/items';
 import { UNITS, STEP, START, LEVELS, LEVEL_LABEL, toBase, fromBase, entryUnit, savedAs, formatAmount, takeChoices } from '../lib/units';
@@ -311,18 +311,13 @@ function ItemDetailBody() {
   const [customVal, setCustomVal] = useState(1); // "Custom amount", in the item's own unit
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const [done, setDone] = useState(null); // { text, entries } after a take-out or delete, for Undo
-  const [undoing, setUndoing] = useState(false);
-  const undo = async () => {
-    setUndoing(true); setError(null);
-    try { await undoRemoval(active, user, profile, done.entries); setDone(null); }
-    catch (err) { setError(friendlyError(err)); }
-    setUndoing(false);
-  };
+  // Message after a take-out or delete. No Undo here: things are only put
+  // back from Recently removed on the My kitchen tab.
+  const [done, setDone] = useState(null); // { text }
   const undoBox = done && (
     <div role="status" className="undo-bar">
       <span><CheckGlyph size={16} /> {done.text}</span>
-      <button type="button" className="link-btn" onClick={undo} disabled={undoing}>{undoing ? 'Putting it back…' : 'Undo'}</button>
+      <Link to="/kitchen/removed" className="link-btn">Recently removed</Link>
     </div>
   );
   const [confirmDelete, setConfirmDelete] = useState(false);
