@@ -94,7 +94,8 @@ function newCode() {
 async function displayName(token) {
   const snap = await userRef(token.uid).get();
   const fromProfile = snap.exists ? snap.data().name : null;
-  return cleanName(fromProfile || token.name || (token.email || '').split('@')[0] || 'Member', 60) || 'Member';
+  // Never fall back to the email address: other members would see it.
+  return cleanName(fromProfile || token.name || 'Member', 60) || 'Member';
 }
 
 function activity(tx, kitchenId, entry) {
@@ -163,7 +164,7 @@ async function create(token, body) {
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp()
     });
-    tx.create(memberRef(ref.id, token.uid), { name: who, email: token.email || null, role: 'owner', joinedAt: FieldValue.serverTimestamp() });
+    tx.create(memberRef(ref.id, token.uid), { name: who, role: 'owner', joinedAt: FieldValue.serverTimestamp() });
     activity(tx, ref.id, { type: 'kitchen-created', actorId: token.uid, actorName: who });
     tx.set(userRef(token.uid), { activeKitchenId: ref.id }, { merge: true });
   });
@@ -362,7 +363,7 @@ async function join(token, body) {
       memberCount: FieldValue.increment(1),
       updatedAt: FieldValue.serverTimestamp()
     });
-    tx.set(memberRef(kitchenId, token.uid), { name: who, email: token.email || null, role: 'member', joinedAt: FieldValue.serverTimestamp() });
+    tx.set(memberRef(kitchenId, token.uid), { name: who, role: 'member', joinedAt: FieldValue.serverTimestamp() });
     activity(tx, kitchenId, { type: 'member-joined', actorId: token.uid, actorName: who });
     tx.set(userRef(token.uid), { activeKitchenId: kitchenId }, { merge: true });
     return ok({ kitchenId, alreadyMember: false });

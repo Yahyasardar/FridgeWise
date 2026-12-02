@@ -156,7 +156,7 @@ try {
   console.log('F10 members');
   const ms = await allowed('member can list members', getDocs(collection(ali.db, 'kitchens', kid, 'members')));
   check('owner is marked owner', ms && ms.docs.find((d) => d.id === sara.uid).data().role === 'owner');
-  check('members have their email saved', ms && ms.docs.every((d) => /@fridgewise\.test$/.test(d.data().email || '')));
+  check('members do not have their email saved (privacy)', ms && ms.docs.every((d) => d.data().email === undefined));
 
   // Invite policy
   console.log('Invite policy');
