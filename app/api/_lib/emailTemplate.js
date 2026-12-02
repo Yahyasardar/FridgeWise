@@ -25,8 +25,8 @@ const C = {
   mintSoft: '#D6F0DC',
   line: '#EFE7DE'
 };
-const FONT = "'Nunito','Segoe UI',Roboto,Helvetica,Arial,sans-serif";
-const DISPLAY = "'Baloo 2','Nunito','Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+const FONT = "'Manrope','Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+const DISPLAY = FONT;
 
 const COPY = {
   verify: {
@@ -74,6 +74,8 @@ export function renderCodeEmail({ code, minutes, purpose = 'reset' }) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
+  <!-- Apple Mail and some others load this; Gmail ignores it and uses the fallbacks. -->
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
   <title>${esc(copy.subject(code))}</title>
 </head>
 <body style="margin:0;padding:0;background:${C.page};">

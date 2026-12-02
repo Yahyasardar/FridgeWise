@@ -68,7 +68,7 @@ The invite works for ${days} days.`;
     console.log(`[invite] dev mode, not emailed. To ${to}: ${link} (code ${code})`);
     return;
   }
-  const html = `<!doctype html><html><body style="margin:0;background:#FFF9F0;font-family:Nunito,Arial,sans-serif;color:#3D3533">
+  const html = `<!doctype html><html><body style="margin:0;background:#FFF9F0;font-family:Manrope,'Segoe UI',Arial,sans-serif;color:#3D3533">
   <div style="max-width:440px;margin:0 auto;padding:32px 24px">
     <div style="font-size:24px;font-weight:800">FridgeWise</div>
     <p style="font-size:16px;line-height:1.5;margin:24px 0 16px"><strong>${esc(inviter)}</strong> invited you to join <strong>${esc(kitchenName)}</strong>, to keep track of what's in your shared kitchen.</p>

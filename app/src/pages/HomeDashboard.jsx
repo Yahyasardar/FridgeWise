@@ -94,7 +94,7 @@ export default function HomeDashboard() {
               <KitchenTile kitchen={k} size={current ? 'xl' : 'lg'} />
               <div style={{ flex: '1 1 180px', minWidth: 0 }}>
                 <h3 className="h2" style={{ fontSize: current ? 26 : 22, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                  {k.name}{current && kitchens.length > 1 && <span className="badge" style={{ background: 'var(--coral-tint)', fontFamily: 'Nunito, sans-serif' }}>Current</span>}
+                  {k.name}{current && kitchens.length > 1 && <span className="badge" style={{ background: 'var(--coral-tint)', fontFamily: 'inherit' }}>Current</span>}
                 </h3>
                 <p className="small" style={{ margin: '4px 0 0', fontSize: 15 }}>{kitchenMeta(k, user.uid)}{current && items ? ` · ${plural(groups.length, 'item')}` : ''}</p>
               </div>
