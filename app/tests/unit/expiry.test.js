@@ -1,7 +1,7 @@
 // Epic 4: expiry states and reminder windows (F30–F33).
 import { describe, it, expect } from 'vitest';
 import { todayISO } from '../../src/lib/dates';
-import { expiryState, leadDaysFor, splitByState, passedAdvice } from '../../src/lib/expiry';
+import { expiryState, leadDaysFor, splitByState, passedAdvice, autoWasteDue } from '../../src/lib/expiry';
 
 const item = (days, category = 'Vegetables', extra = {}) => ({ expiry: days === null ? null : todayISO(days), category, ...extra });
 
@@ -50,4 +50,24 @@ describe('passedAdvice', () => {
     expect(passedAdvice('use-by')).toMatch(/safety/i);
     expect(passedAdvice('best-before')).toMatch(/still fine/i);
   });
+});
+
+describe('autoWasteDue', () => {
+  it('throws out a batch that went off while in the kitchen', () => {
+    expect(autoWasteDue(item(-1), todayISO(-5))).toBe(true);
+    expect(autoWasteDue(item(-3), todayISO(-3))).toBe(true);
+  });
+  it('accepts a Date for when it was last touched', () => {
+    const d = new Date(); d.setDate(d.getDate() - 10);
+    expect(autoWasteDue(item(-2), d)).toBe(true);
+  });
+  it('keeps one added, put back or edited after its date', () => {
+    expect(autoWasteDue(item(-3), todayISO(-2))).toBe(false);
+    expect(autoWasteDue(item(-3), todayISO(0))).toBe(false);
+  });
+  it('leaves anything not expired alone', () => {
+    expect(autoWasteDue(item(0), todayISO(-5))).toBe(false);
+    expect(autoWasteDue(item(null), todayISO(-5))).toBe(false);
+  });
+  it('waits while the write has no server time yet', () => expect(autoWasteDue(item(-1), null)).toBe(false));
 });

@@ -11,34 +11,37 @@ import { lowState, staplePlan, stockId } from '../lib/grocery.js';
 import { watchList, watchStock, saveStock, syncStaples } from '../lib/groceryStore';
 import { Switch } from '../pages/ReminderSettings';
 
+// Each hook keeps the data with the list or kitchen it came from, so right
+// after a switch the old kitchen's data is never handed back for the new one.
 export function useList(scope) {
-  const [list, setList] = useState(null);
   const key = scope ? scope.kind + ':' + scope.id : null;
+  const [state, setState] = useState({ key: null, data: null });
   useEffect(() => {
-    if (!scope) { setList([]); return undefined; }
-    setList(null);
-    return watchList(scope, setList, () => setList([]));
+    if (!scope) { setState({ key, data: [] }); return undefined; }
+    setState({ key, data: null });
+    return watchList(scope, (data) => setState({ key, data }), () => setState({ key, data: [] }));
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
-  return list;
+  return state.key === key ? state.data : (scope ? null : []);
 }
 
 export function useStock(kitchenId) {
-  const [stock, setStock] = useState(null);
+  const [state, setState] = useState({ key: null, data: null });
   useEffect(() => {
-    if (!kitchenId) { setStock([]); return undefined; }
-    setStock(null);
-    return watchStock(kitchenId, setStock, () => setStock([]));
+    if (!kitchenId) { setState({ key: kitchenId, data: [] }); return undefined; }
+    setState({ key: kitchenId, data: null });
+    return watchStock(kitchenId, (data) => setState({ key: kitchenId, data }), () => setState({ key: kitchenId, data: [] }));
   }, [kitchenId]);
-  return stock;
+  return state.key === kitchenId ? state.data : (kitchenId ? null : []);
 }
 
 export function useRemoved(kitchenId) {
-  const [removed, setRemoved] = useState(null);
+  const [state, setState] = useState({ key: null, data: null });
   useEffect(() => {
-    if (!kitchenId) { setRemoved([]); return undefined; }
-    return watchRemoved(kitchenId, setRemoved, () => setRemoved([]));
+    if (!kitchenId) { setState({ key: kitchenId, data: [] }); return undefined; }
+    setState({ key: kitchenId, data: null });
+    return watchRemoved(kitchenId, (data) => setState({ key: kitchenId, data }), () => setState({ key: kitchenId, data: [] }));
   }, [kitchenId]);
-  return removed;
+  return state.key === kitchenId ? state.data : (kitchenId ? null : []);
 }
 
 // F44: keeps low or finished staples on the kitchen list. Runs wherever the

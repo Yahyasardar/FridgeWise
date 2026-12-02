@@ -1,12 +1,13 @@
 // Epic 4 pieces shared by Home, the kitchen screen and the Expiry tracker:
-// the "Use these soon" grid (F33) and the Expired section (F32).
-import { useMemo, useState } from 'react';
+// the "Use these soon" grid (F33), expired items going to the waste log by
+// themselves, and the Expired section (F32) for the few that don't.
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { friendlyError } from '../auth/errors';
 import { ErrorAlert } from '../components/ui';
-import { groupItems, takeOut, undoRemoval } from '../lib/items';
-import { splitByState, leadOverrides, leadDaysFor } from '../lib/expiry';
+import { groupItems, takeOut, wasteExpired } from '../lib/items';
+import { splitByState, leadOverrides, leadDaysFor, autoWasteDue } from '../lib/expiry';
 import { formatAmount, LEVEL_LABEL } from '../lib/units';
 import { ExpiryBadge, OwnerBadge, dateLine } from './itemUi';
 import { plural, CheckGlyph } from './kitchenUi';
@@ -15,15 +16,44 @@ const groupsOf = (list) => groupItems(list).sort((a, b) => (a.expiry || '9999').
 export const itemHref = (g) => `/kitchen/items/${encodeURIComponent(g.key)}`;
 const amountText = (g) => (g.mode === 'level' ? LEVEL_LABEL[g.level] : formatAmount({ mode: 'amount', amount: g.total, unit: g.unit, noun: g.noun }));
 
+// What went to the waste log by itself while the app was open, per kitchen,
+// so the note can say so on whichever screen is showing.
+const tried = new Set();            // batch ids already sent this session
+const moved = new Map();            // kitchenId -> [names]
+const movedListeners = new Set();
+const emitMoved = () => { for (const l of movedListeners) l(); };
+const subscribeMoved = (fn) => { movedListeners.add(fn); return () => movedListeners.delete(fn); };
+const EMPTY = [];
+export const useAutoWasted = (kitchenId) => useSyncExternalStore(subscribeMoved, () => moved.get(kitchenId) || EMPTY);
+const touchedOf = (b) => (b.updatedAt && typeof b.updatedAt.toDate === 'function' ? b.updatedAt.toDate() : null);
+
 // Items split by state and grouped (batches of the same item together).
 // An item with one expired batch and one fresh batch shows up in both places.
-export function useExpiryGroups(items) {
-  const { profile } = useAuth();
+// With `kitchen`, expired batches that went off while in the kitchen are
+// moved to the waste log straight away; `expired` then only holds the ones
+// someone added, put back or edited after their date.
+export function useExpiryGroups(items, kitchen) {
+  const { user, profile } = useAuth();
   const overrides = leadOverrides(profile);
+  const s = useMemo(() => splitByState(items || [], overrides), [items, overrides]);
+  const due = useMemo(() => (kitchen ? s.expired.filter((b) => autoWasteDue(b, touchedOf(b))) : []), [s, kitchen]);
+
+  useEffect(() => {
+    if (!kitchen || !user) return;
+    for (const b of due) {
+      if (tried.has(b.id)) continue;
+      tried.add(b.id);
+      wasteExpired(kitchen, user, profile, b).then(() => {
+        moved.set(kitchen.id, [...(moved.get(kitchen.id) || []), b.name]);
+        emitMoved();
+      }).catch(() => { /* another phone in the kitchen got there first */ });
+    }
+  }, [due, kitchen, user, profile]);
+
   return useMemo(() => {
-    const s = splitByState(items || [], overrides);
+    const kept = due.length ? s.expired.filter((b) => !due.includes(b)) : s.expired;
     return {
-      expired: groupsOf(s.expired),
+      expired: groupsOf(kept),
       soon: groupsOf(s.soon),
       fresh: groupsOf(s.fresh),
       none: groupsOf(s.none),
@@ -31,7 +61,21 @@ export function useExpiryGroups(items) {
       inStock: groupItems([...s.soon, ...s.fresh, ...s.none]),
       overrides
     };
-  }, [items, overrides]);
+  }, [s, due, overrides]);
+}
+
+// "Moved 3 expired items to the waste log", with a way to check or put back.
+export function AutoWastedNote({ kitchen }) {
+  const names = useAutoWasted(kitchen.id);
+  if (!names.length) return null;
+  const unique = [...new Set(names)];
+  const list = unique.length <= 3 ? unique.join(', ') : `${unique.slice(0, 3).join(', ')} and ${unique.length - 3} more`;
+  return (
+    <p role="status" className="note" style={{ margin: 0, background: 'var(--error-tint)', color: '#8E2C26', fontWeight: 700, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+      <span><CheckGlyph size={16} /> {list} went past {unique.length === 1 ? 'its' : 'their'} date, so {unique.length === 1 ? 'it was' : 'they were'} moved to the waste log.</span>
+      <Link to="/kitchen/removed" style={{ color: 'inherit' }}>Still have {unique.length === 1 ? 'it' : 'one'}? Put it back</Link>
+    </p>
+  );
 }
 
 export function SoonGrid({ groups, members, shared, limit, overrides }) {
@@ -59,29 +103,24 @@ const WarnGlyph = () => (
   </svg>
 );
 
-// F32: items past their date, kept until someone marks them wasted or removes
-// them. Nothing here is deleted automatically.
+// F32: expired items that didn't go to the waste log by themselves, because
+// someone added, put back or edited them after their date. They stay here
+// until someone throws them out (or uses them from the item screen).
 export function ExpiredSection({ groups, kitchen, members, shared, compact = false }) {
   const { user, profile } = useAuth();
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
   const [done, setDone] = useState(null);
 
-  if (!groups.length && !done) return null;
+  if (!groups.length && !done) return <AutoWastedNote kitchen={kitchen} />;
 
   const waste = async (list, label) => {
     setBusy(label); setError(null);
     try {
-      const entries = [];
       // Only the expired batches go; fresh batches of the same item stay.
-      for (const g of list) entries.push(...await takeOut(kitchen, user, profile, g.batches, 'wasted'));
-      setDone({ text: `Marked ${label} as wasted.`, entries });
+      for (const g of list) await takeOut(kitchen, user, profile, g.batches, 'wasted');
+      setDone(`Threw out ${label}.`);
     } catch (err) { setError(friendlyError(err)); }
-    setBusy(null);
-  };
-  const undo = async () => {
-    setBusy('undo');
-    try { await undoRemoval(kitchen, user, profile, done.entries); setDone(null); } catch (err) { setError(friendlyError(err)); }
     setBusy(null);
   };
 
@@ -93,18 +132,14 @@ export function ExpiredSection({ groups, kitchen, members, shared, compact = fal
         </h2>
         {groups.length > 1 && (
           <button type="button" className="btn btn-secondary btn-sm" disabled={!!busy} onClick={() => waste(groups, `all ${groups.length} expired items`)}>
-            {busy && busy.startsWith('all') ? <span className="spinner" /> : 'Mark all as wasted'}
+            {busy && busy.startsWith('all') ? <span className="spinner" /> : 'Throw all out'}
           </button>
         )}
       </div>
-      {groups.length > 0 && <p className="small" style={{ margin: 0, fontSize: 14 }}>These are past their date and aren't counted as in stock. They stay here until you deal with them.</p>}
+      {groups.length > 0 && <p className="small" style={{ margin: 0, fontSize: 14 }}>These were added, put back or edited after their date, so they weren't thrown out by themselves. They aren't counted as in stock.</p>}
+      <AutoWastedNote kitchen={kitchen} />
       {error && <ErrorAlert>{error}</ErrorAlert>}
-      {done && (
-        <div role="status" className="undo-bar">
-          <span><CheckGlyph size={16} /> {done.text}</span>
-          <button type="button" className="link-btn" onClick={undo} disabled={!!busy}>{busy === 'undo' ? 'Putting it back…' : 'Undo'}</button>
-        </div>
-      )}
+      {done && <p role="status" className="small" style={{ margin: 0, fontSize: 14, fontWeight: 700 }}><CheckGlyph size={16} /> {done} <Link to="/kitchen/removed">Recently removed</Link></p>}
       {groups.map((g) => (
         <div key={g.key} className="inv-row" style={{ background: 'var(--error-tint)' }}>
           <Link to={itemHref(g)} style={{ flex: '1 1 200px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, textDecoration: 'none' }}>
@@ -116,7 +151,7 @@ export function ExpiredSection({ groups, kitchen, members, shared, compact = fal
           {shared && <OwnerBadge item={g.first} members={members} />}
           <ExpiryBadge expiry={g.expiry} wide />
           <button type="button" className="pill" style={{ fontWeight: 800, fontSize: 14 }} disabled={!!busy} onClick={() => waste([g], g.name)}>
-            {busy === g.name ? <span className="spinner" /> : 'Mark wasted'}
+            {busy === g.name ? <span className="spinner" /> : 'Throw out'}
           </button>
         </div>
       ))}

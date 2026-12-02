@@ -20,7 +20,7 @@ function Body() {
   const { active } = useKitchens();
   const items = useItems(active.id);
   const members = useMembers(active.id);
-  const ex = useExpiryGroups(items);
+  const ex = useExpiryGroups(items, active);
   const shared = active.type === 'shared';
   const { hash } = useLocation();
 

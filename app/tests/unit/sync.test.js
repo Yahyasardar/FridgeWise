@@ -42,6 +42,14 @@ describe('queued writes', () => {
     expect(sync.state().failures).toHaveLength(0);
   });
 
+  it('notify: even a quick refusal becomes a notice (the screen did not wait)', async () => {
+    const d = deferred();
+    const p = sync.queued(d.p, 'Adding Milk to the list', { notify: true });
+    d.rej(Object.assign(new Error('x'), { code: 'permission-denied' }));
+    await expect(p).rejects.toThrow();
+    expect(sync.state().failures).toEqual([expect.objectContaining({ label: 'Adding Milk to the list' })]);
+  });
+
   it('online but slow: stops waiting after a few seconds', async () => {
     vi.useFakeTimers();
     const d = deferred();

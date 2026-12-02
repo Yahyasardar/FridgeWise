@@ -98,7 +98,7 @@ export function buildReminders({ uid, kitchens, settings, today, catalog }) {
       if (!it.expiry) continue;                                   // Q20: no date, no reminder
       if (!isRecipient(it, uid, k.id, settings)) continue;
       const days = daysBetween(today, it.expiry);
-      if (days < 0) continue;                                     // already in the Expired section
+      if (days < 0) continue;                                     // past its date: in the waste log or Expired
       if (days > leadFor(it.category, settings.leadDays)) continue;
       if (snoozedOrDismissed(it, settings, today)) continue;
       const entry = { id: it.id, kitchenId: k.id, kitchenName: k.name, name: it.name, days, expiry: it.expiry };

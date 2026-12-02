@@ -7,7 +7,7 @@ import { useKitchens } from '../kitchen/KitchenProvider';
 import { watchActivity } from '../lib/kitchens';
 import { groupItems } from '../lib/items';
 import { useItems, useMembers } from '../kitchen/itemUi';
-import { useExpiryGroups, SoonGrid } from '../kitchen/expiryUi';
+import { useExpiryGroups, SoonGrid, AutoWastedNote } from '../kitchen/expiryUi';
 import { ReminderBar } from '../kitchen/ReminderBar';
 import { useList, useStock, useStapleSync } from '../kitchen/groceryUi';
 import { lowState, byNameKey } from '../lib/grocery.js';
@@ -64,7 +64,7 @@ export default function HomeDashboard() {
   const first = ((profile && profile.name) || user.displayName || 'Chef').split(' ')[0];
   const groups = useMemo(() => groupItems(items || []), [items]);
   // Epic 4: inside each category's reminder window (F33); expired ones are counted separately (F32).
-  const ex = useExpiryGroups(items);
+  const ex = useExpiryGroups(items, active);
   const soon = ex.soon;
   const expired = ex.expired.length;
   const shared = active.type === 'shared';
@@ -119,11 +119,12 @@ export default function HomeDashboard() {
         <h2 id="home-soon" className="h2" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <span aria-hidden="true" className="ktile sm" style={{ background: 'var(--coral-tint)' }}><ClockGlyph /></span>Use these soon{kitchens.length > 1 ? ` in ${active.name}` : ''}
         </h2>
+        <AutoWastedNote kitchen={active} />
         {items && soon.length === 0 && <p className="small" style={{ margin: 0, fontSize: 15 }}>Nothing is about to expire.</p>}
         {soon.length > 0 && <SoonGrid groups={soon} members={members} shared={shared} limit={8} />}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
           {soon.length > 8 && <Link to="/kitchen/expiry" style={{ fontSize: 14 }}>See all {soon.length} to use soon</Link>}
-          {expired > 0 && <Link to="/kitchen/expiry#expired" style={{ fontSize: 14, color: '#8E2C26' }}>{plural(expired, 'item')} expired: deal with {expired === 1 ? 'it' : 'them'}</Link>}
+          {expired > 0 && <Link to="/kitchen/expiry#expired" style={{ fontSize: 14, color: '#8E2C26' }}>{plural(expired, 'item')} kept past {expired === 1 ? 'its' : 'their'} date</Link>}
         </div>
       </section>
 

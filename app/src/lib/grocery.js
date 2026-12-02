@@ -12,6 +12,7 @@
 //     listedFor ('low' | 'finished' | null: staple already put on the list), setBy, setByName, updatedAt
 import { daysBetween } from './notifications.js';
 import { PRICES } from './prices.js';
+import { formatTotals } from './units.js';
 
 export const stockId = (nk) => String(nk || 'item').replace(/\s+/g, '-').slice(0, 100) || 'item';
 export const SUGGEST_FINISHED_DAYS = 14;
@@ -30,14 +31,17 @@ export function lowState(batches, nk, catalog, setting) {
   if (!batches.length) return 'finished';
   const amountOnes = batches.filter((b) => b.mode !== 'level');
   if (!amountOnes.length) return batches.every((b) => b.level === 'low') ? 'low' : null;
-  const total = amountOnes.reduce((s, b) => s + (Number(b.amount) || 0), 0);
+  // Only add up batches in one unit (grams and pieces don't mix): the
+  // threshold's unit, else the catalogue's, else the first batch's.
+  const c = (catalog || []).find((x) => x.name.toLowerCase() === nk || x.nameKey === nk);
+  const wanted = [setting && setting.unit, c && c.unit, amountOnes[0].unit].find((u) => u && amountOnes.some((b) => b.unit === u));
+  const unit = wanted || amountOnes[0].unit;
+  const total = amountOnes.filter((b) => b.unit === unit).reduce((s, b) => s + (Number(b.amount) || 0), 0);
   if (total <= 0) return 'finished';
-  const unit = amountOnes[0].unit;
   if (setting && Number.isFinite(setting.lowAt) && setting.lowAt !== null && (!setting.unit || setting.unit === unit)) {
     return total <= setting.lowAt ? 'low' : null;
   }
   if (unit === 'pieces' && total < 1) return 'low';
-  const c = (catalog || []).find((x) => x.name.toLowerCase() === nk || x.nameKey === nk);
   if (c && c.unit === unit && c.amount && total < c.amount * 0.2) return 'low';
   return null;
 }
@@ -48,10 +52,12 @@ export function onHand(nk, items, today) {
     .sort((a, b) => (a.expiry || '9999').localeCompare(b.expiry || '9999'));
   if (!list.length) return null;
   const amountOnes = list.filter((b) => b.mode !== 'level');
+  const unit = (amountOnes[0] || list[0]).unit;
   return {
     name: list[0].name,
-    total: amountOnes.reduce((s, b) => s + (Number(b.amount) || 0), 0),
-    unit: (amountOnes[0] || list[0]).unit,
+    total: amountOnes.filter((b) => b.unit === unit).reduce((s, b) => s + (Number(b.amount) || 0), 0),
+    unit,
+    amountText: formatTotals(amountOnes), // every unit, e.g. "1.5 kg + 3 pieces"
     noun: (amountOnes[0] || list[0]).noun || null,
     mode: amountOnes.length ? 'amount' : 'level',
     level: amountOnes.length ? null : list[0].level,
@@ -65,9 +71,12 @@ const openKeys = (list) => new Set((list || []).filter((e) => !e.checked).map((e
 // F44: staples that are low or finished and not on the list yet. A staple
 // is put on once per run-down: after someone deletes it from the list it
 // stays off until the item is restocked (listedFor resets).
+export const stapleEntryId = (nk) => 'staple-' + stockId(nk);
+
 export function staplePlan({ items, stock, list, catalog, today }) {
   const groups = byNameKey(fresh(items, today));
   const onList = openKeys(list);
+  const byId = new Map((list || []).map((e) => [e.id, e]));
   const add = [];
   const reset = [];
   for (const s of stock) {
@@ -75,7 +84,10 @@ export function staplePlan({ items, stock, list, catalog, today }) {
     const state = lowState(groups.get(s.nameKey) || [], s.nameKey, catalog, s);
     if (!state) { if (s.listedFor) reset.push(s); continue; }
     if (onList.has(s.nameKey) || s.listedFor) continue;
-    add.push({ stock: s, state });
+    // A ticked entry from the last run-down may still sit in the basket
+    // under the same id: reuse it (rewriting it as a new entry is refused
+    // when someone else had added it).
+    add.push({ stock: s, state, existing: byId.get(stapleEntryId(s.nameKey)) || null });
   }
   return { add, reset };
 }
@@ -102,10 +114,14 @@ export function suggestions({ items, stock, removed, list, catalog, today }) {
   for (const s of stock) {
     if (s.staple && !groups.has(s.nameKey) && !all.has(s.nameKey)) put(s.nameKey, { name: s.name, kind: 'finished', reason: 'Finished (always keep in stock)' });
   }
-  const recent = (removed || []).filter((r) => r.how === 'used' && r.at && r.at.toMillis && Date.now() - r.at.toMillis() < SUGGEST_FINISHED_DAYS * 864e5);
+  const recent = (removed || []).filter((r) => r.at && r.at.toMillis && Date.now() - r.at.toMillis() < SUGGEST_FINISHED_DAYS * 864e5);
   for (const r of recent) {
     if (all.has(r.nameKey)) continue;
-    put(r.nameKey, { name: r.name, kind: 'finished', reason: 'Finished recently', catalogId: (r.item && r.item.catalogId) || null });
+    const catalogId = (r.item && r.item.catalogId) || null;
+    // Expired batches go to the waste log by themselves (Epic 4), so they
+    // are no longer in `items`: suggest them from the log instead.
+    if (r.how === 'wasted' && r.auto) put(r.nameKey, { name: r.name, kind: 'expired', reason: 'Expired', catalogId, expiry: (r.item && r.item.expiry) || null });
+    else if (r.how === 'used') put(r.nameKey, { name: r.name, kind: 'finished', reason: 'Finished recently', catalogId });
   }
   const rank = { low: 0, finished: 1, expired: 2 };
   return [...out.values()].sort((a, b) => rank[a.kind] - rank[b.kind] || a.name.localeCompare(b.name));

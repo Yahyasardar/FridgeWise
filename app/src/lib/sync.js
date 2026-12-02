@@ -56,11 +56,12 @@ export function whyFailed(err) {
 // move on: at once when offline (it's saved on this device), otherwise when
 // the server confirms, or after a few seconds on a slow connection.
 // Rejects only if the server refuses it before then, so screens can still
-// show the error in place.
-export function queued(commitPromise, label, { waitMs = 4000 } = {}) {
+// show the error in place. notify: the caller doesn't wait for the result,
+// so any refusal gets the notice.
+export function queued(commitPromise, label, { waitMs = 4000, notify = false } = {}) {
   pending += 1; emit();
   let settled = false;
-  let handedBack = false;   // the screen already moved on, so a later refusal needs a notice
+  let handedBack = notify;  // the screen already moved on, so a later refusal needs a notice
   const tracked = commitPromise.then(
     () => { settled = true; pending -= 1; emit(); },
     (err) => {

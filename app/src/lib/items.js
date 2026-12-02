@@ -24,7 +24,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { CATALOG, nameKey } from './catalog';
-import { formatAmount } from './units';
+import { formatAmount, baseOf, toBase } from './units';
 import { todayISO, daysLeft, byExpiry } from './dates';
 import { queued } from './sync';
 
@@ -99,26 +99,33 @@ function rememberForMe(batch, user, item, custom) {
   }, { merge: true });
 }
 
-const clean = (f) => ({
-  name: String(f.name).replace(/\s+/g, ' ').trim().slice(0, 60),
-  nameKey: nameKey(f.name),
-  catalogId: f.catalogId || null,
-  category: f.category || 'Other',
-  location: f.location,
-  mode: f.mode === 'level' ? 'level' : 'amount',
-  amount: f.mode === 'level' ? null : Math.max(0, Number(f.amount) || 0),
-  unit: f.unit || 'pieces',
-  noun: f.noun || null,
-  level: f.mode === 'level' ? (f.level || 'full') : null,
-  expiry: f.expiry || null,
-  dateType: f.dateType === 'use-by' ? 'use-by' : 'best-before',
-  ownerId: f.ownerId,
-  shared: !!f.shared,
-  note: String(f.note || '').slice(0, 200),
-  // Optional extras (both can be left empty): brand, and calories in kcal per serving.
-  brand: String(f.brand || '').replace(/\s+/g, ' ').trim().slice(0, 60) || null,
-  calories: cleanCalories(f.calories)
-});
+// Amounts are stored in a base unit only (g, ml or pieces): kg and l are
+// converted here, and an unknown unit throws instead of quietly becoming pieces.
+const clean = (f) => {
+  const amountMode = f.mode !== 'level';
+  const base = amountMode && f.unit ? toBase(f.amount, f.unit) : { amount: Number(f.amount), unit: f.unit ? baseOf(f.unit) : 'pieces' };
+  const unit = base.unit;
+  return {
+    name: String(f.name).replace(/\s+/g, ' ').trim().slice(0, 60),
+    nameKey: nameKey(f.name),
+    catalogId: f.catalogId || null,
+    category: f.category || 'Other',
+    location: f.location,
+    mode: f.mode === 'level' ? 'level' : 'amount',
+    amount: f.mode === 'level' ? null : Math.max(0, Number(base.amount) || 0),
+    unit,
+    noun: unit === 'pieces' ? f.noun || null : null,
+    level: f.mode === 'level' ? (f.level || 'full') : null,
+    expiry: f.expiry || null,
+    dateType: f.dateType === 'use-by' ? 'use-by' : 'best-before',
+    ownerId: f.ownerId,
+    shared: !!f.shared,
+    note: String(f.note || '').slice(0, 200),
+    // Optional extras (both can be left empty): brand, and calories in kcal per serving.
+    brand: String(f.brand || '').replace(/\s+/g, ' ').trim().slice(0, 60) || null,
+    calories: cleanCalories(f.calories)
+  };
+};
 
 // Empty / not a number -> null. Otherwise a whole number of kcal, 0 to 10000.
 export function cleanCalories(v) {
@@ -213,7 +220,9 @@ function removalEntry(b, how, take, user, profile, mistake = false) {
 // F24: take some (amount) or all (amount = null) of an item out, from the
 // batch that expires first. how: 'used' | 'wasted' | 'removed'.
 export async function takeOut(kitchen, user, profile, batches, how, amount = null) {
-  const sorted = [...batches].sort(byExpiry);
+  // Only batches in one unit: an amount in grams is never taken from a batch counted in pieces.
+  const unit = (batches.find((b) => b.mode !== 'level') || {}).unit;
+  const sorted = batches.filter((b) => b.mode === 'level' || b.unit === unit).sort(byExpiry);
   const batch = writeBatch(db);
   let left = amount == null ? Infinity : amount;
   let taken = 0;
@@ -237,6 +246,25 @@ export async function takeOut(kitchen, user, profile, batches, how, amount = nul
   logActivity(batch, kitchen.id, user, profile, type, first, qty);
   await queued(batch.commit(), `Taking out ${first.name}`);
   return entries;
+}
+
+// Epic 4: an expired batch going to the waste log by itself (see
+// autoWasteDue in expiry.js). The waste-log and activity entries have fixed
+// ids, so if two phones in the kitchen do this at the same moment the
+// second write is refused instead of logging it twice. Not shown in the
+// pending-changes count: nobody asked for it, so a refusal needs no notice.
+export async function wasteExpired(kitchen, user, profile, b) {
+  const take = b.mode === 'level' ? null : Number(b.amount) || 0;
+  const id = `expired-${b.id}-${b.expiry}`;
+  const batch = writeBatch(db);
+  batch.delete(doc(itemsCol(kitchen.id), b.id));
+  batch.set(doc(removedCol(kitchen.id), id), { ...removalEntry(b, 'wasted', take, user, profile), auto: true });
+  const qty = take == null ? 'past its date' : `${formatAmount({ ...b, amount: take })}, past its date`;
+  batch.set(doc(activityCol(kitchen.id), id), {
+    type: 'item-wasted', actorId: user.uid, actorName: who(user, profile),
+    itemId: b.id, itemName: b.name, location: b.location || null, quantity: qty, at: serverTimestamp()
+  });
+  await batch.commit();
 }
 
 // "Undo" straight after taking out or deleting: put every part back.
@@ -285,7 +313,10 @@ export function watchMyItems(uid, onChange, onError) {
 
 // Whose a batch is, for grouping and badges (F27).
 export const ownerKey = (it) => (it.shared ? 'shared' : it.ownerId);
-export const groupKey = (it) => `${it.nameKey}|${it.location}|${ownerKey(it)}`;
+// Amount batches are also split by unit, so 1.5 kg of onions and 3 onions are
+// never added up as "1503 pieces". g, ml and pieces can't be converted into
+// each other, so they stay separate rows (kg/g and l/ml are already one unit).
+export const groupKey = (it) => `${it.nameKey}|${it.location}|${ownerKey(it)}${it.mode !== 'level' && it.unit ? `|${it.unit}` : ''}`;
 
 // Batches grouped by item, spot and owner (F19): combined total, earliest expiry.
 export function groupItems(items) {

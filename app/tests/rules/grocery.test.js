@@ -44,6 +44,16 @@ describe('kitchens/{id}/grocery (F41)', () => {
   });
 });
 
+describe('staple entries (F44)', () => {
+  it('a ticked staple someone else added is put back by updating it, not rewriting it', async () => {
+    const staple = entry('sara', { name: 'Salt', nameKey: 'salt', auto: 'staple', reason: 'Staple · finished', checked: true, checkedBy: 'sara' });
+    await assertSucceeds(setDoc(doc(as('sara'), 'kitchens/k1/grocery/staple-salt'), staple));
+    await assertFails(setDoc(doc(as('ali'), 'kitchens/k1/grocery/staple-salt'), entry('ali', { name: 'Salt', nameKey: 'salt', auto: 'staple' })));
+    await assertSucceeds(updateDoc(doc(as('ali'), 'kitchens/k1/grocery/staple-salt'),
+      { checked: false, checkedBy: null, checkedAt: null, auto: 'staple', reason: 'Staple · running low', updatedAt: serverTimestamp() }));
+  });
+});
+
 describe('users/{uid}/grocery (F41 personal)', () => {
   it('private to its owner', async () => {
     await assertSucceeds(setDoc(doc(as('sara'), 'users/sara/grocery/a'), entry('sara')));
