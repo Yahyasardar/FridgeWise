@@ -232,14 +232,14 @@ export function JoinKitchen() {
 
           {(state.kind === 'found' || state.kind === 'joining') && (
             <div role="status" className="found">
-              <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 800, color: '#1F5E37' }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 800, color: '#2B4200' }}>
                 <CheckGlyph size={18} /> {k.alreadyMember ? "You're already in this kitchen." : 'Found it! Is this the right kitchen?'}
               </span>
               <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
                 <KitchenTile kitchen={k} size="lg" />
                 <span style={{ flexGrow: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <span style={{ fontFamily: 'var(--display)', fontSize: 22, fontWeight: 800, lineHeight: 1.1 }}>{k.name}</span>
-                  <span style={{ fontSize: 14, fontWeight: 700, color: '#3F5A47' }}>Shared · {plural(k.memberCount, 'member')}{k.ownerName ? ` · Owner: ${k.ownerName}` : ''}</span>
+                  <span style={{ fontSize: 14, fontWeight: 700, color: '#3B4A1E' }}>Shared · {plural(k.memberCount, 'member')}{k.ownerName ? ` · Owner: ${k.ownerName}` : ''}</span>
                 </span>
                 <span aria-hidden="true" style={{ display: 'flex' }}>
                   {(k.memberNames || []).slice(0, 3).map((n, i) => <span key={i} style={{ marginLeft: i ? -8 : 0 }}><Avatar id={n} name={n} size="xs" /></span>)}
@@ -250,10 +250,10 @@ export function JoinKitchen() {
 
           {bad && (
             <div id="code-err" role="alert" className="bad">
-              <span aria-hidden="true" className="ktile sm" style={{ background: 'var(--coral-tint)', color: 'var(--error)' }}><AlertGlyph /></span>
+              <span aria-hidden="true" className="ktile sm" style={{ background: 'var(--danger-tint)', color: 'var(--error)' }}><AlertGlyph /></span>
               <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <span style={{ fontSize: 16, fontWeight: 800, color: '#8E2C26' }}>{state.code === 'kitchen/too-many-tries' ? 'Too many wrong codes' : "That code isn't working"}</span>
-                <span style={{ fontSize: 14, lineHeight: 1.5, color: '#5C4744' }}>
+                <span style={{ fontSize: 16, fontWeight: 800, color: '#B0001F' }}>{state.code === 'kitchen/too-many-tries' ? 'Too many wrong codes' : "That code isn't working"}</span>
+                <span style={{ fontSize: 14, lineHeight: 1.5, color: '#5A3A4A' }}>
                   {state.code === 'kitchen/bad-code' ? 'It may have expired or been typed wrong. Check it, or ask whoever invited you for a new one.' : state.message}
                 </span>
               </span>
@@ -339,7 +339,7 @@ function MembersInner() {
                     <span style={{ fontSize: 13, color: 'var(--muted)' }}>{founder ? `Created the kitchen · ${shortDate(joined)}` : `Joined ${shortDate(joined)}`}</span>
                   </span>
                   {m.role === 'owner' && <span className="badge" style={{ height: 32, background: 'var(--butter)', fontSize: 13 }}><CrownGlyph /> Owner</span>}
-                  {isNew && <span className="badge" style={{ background: 'var(--mint-tint)', color: '#1F5E37' }}>New</span>}
+                  {isNew && <span className="badge" style={{ background: 'var(--mint-tint)', color: '#2B4200' }}>New</span>}
                   {isOwner && !me && <button type="button" className="ghost-btn" aria-label={`Remove ${m.name}`} onClick={() => setDialog({ type: 'remove', member: m })}>Remove</button>}
                 </li>
               );
@@ -377,7 +377,7 @@ function MembersInner() {
           )}
           <div className="danger-card">
             <h2 className="h2" style={{ fontSize: 22 }}>Leave this kitchen</h2>
-            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5, color: '#5C4744' }}>{leaveText}</p>
+            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5, color: '#5A3A4A' }}>{leaveText}</p>
             <button type="button" className="btn btn-danger btn-sm" style={{ alignSelf: 'flex-start', height: 48 }} disabled={!members}
               onClick={() => setDialog({ type: isOwner && others.length ? 'transfer' : 'leave' })}>
               <LeaveGlyph size={18} /> Leave kitchen
@@ -470,7 +470,7 @@ function TransferDialog({ kitchen, members, onClose }) {
           </button>
         ))}
       </div>
-      <p className="note" style={{ color: '#5C5552' }}><InfoGlyph />{first} will be able to invite and remove people. Everyone will see the change in the kitchen's activity.</p>
+      <p className="note" style={{ color: '#55536A' }}><InfoGlyph />{first} will be able to invite and remove people. Everyone will see the change in the kitchen's activity.</p>
       {error && <ErrorAlert>{error}</ErrorAlert>}
       <div className="dialog-actions">
         <button type="button" className="btn btn-secondary btn-sm" style={{ height: 52 }} onClick={onClose} disabled={busy}>Stay</button>

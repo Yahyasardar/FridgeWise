@@ -57,8 +57,8 @@ export default defineConfig(({ mode }) => {
           name: 'FridgeWise',
           short_name: 'FridgeWise',
           description: 'Track what is in your shared kitchen and use it before it expires.',
-          theme_color: '#FF7F79',
-          background_color: '#FFF9F0',
+          theme_color: '#FF29D4',
+          background_color: '#F4F5FB',
           display: 'standalone',
           start_url: '/',
           icons: [

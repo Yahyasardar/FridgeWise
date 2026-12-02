@@ -73,7 +73,7 @@ function PasswordForm() {
   return (
     <form className="card form" style={{ flex: '1 1 460px', minWidth: 0, maxWidth: 640, gap: 20 }} onSubmit={submit} noValidate>
       {done && (
-        <div role="status" className="alert alert-ok"><span className="alert-dot"><CheckIcon color="#3D3533" /></span>
+        <div role="status" className="alert alert-ok"><span className="alert-dot"><CheckIcon color="#15131F" /></span>
           <span><strong>Password changed.</strong> Use the new one next time you sign in. Other devices may ask you to sign in again.</span></div>
       )}
       <ErrorAlert>{error}</ErrorAlert>
@@ -84,7 +84,7 @@ function PasswordForm() {
         {currentError && <p id="current-err" role="alert" className="field-error"><AlertIcon /> {currentError}</p>}
         <Link to="/forgot-password" style={{ alignSelf: 'flex-start', padding: '4px 0', fontSize: 14 }}>Forgot it? Get a reset link by email</Link>
       </div>
-      <div style={{ height: 2, borderRadius: 2, background: '#F3ECE4' }} />
+      <div style={{ height: 2, borderRadius: 2, background: '#ECEDF5' }} />
       <NewPasswordFields pw={pw} setPw={setPw} confirm={confirm} setConfirm={setConfirm} current={current} />
       <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 12 }}>
         <button type="button" className="btn btn-secondary" onClick={reset}>Cancel</button>
@@ -122,7 +122,7 @@ function GoogleOnly() {
     <div style={{ marginTop: 32, display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'stretch' }}>
       <section className="card" style={{ flex: '1 1 420px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 18 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <span style={{ flexShrink: 0, width: 56, height: 56, borderRadius: 18, border: '1.5px solid #EFE7DE', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <span style={{ flexShrink: 0, width: 56, height: 56, borderRadius: 18, border: '1.5px solid #E4E5EF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <img src="/google-g.png" alt="" width="28" height="28" />
           </span>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>

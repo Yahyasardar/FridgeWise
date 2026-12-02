@@ -26,7 +26,7 @@ const readCuisine = () => { try { return localStorage.getItem(CUISINE_KEY) === '
 // Our Pakistani recipes have no photo: show a plain tile with the dish's initial.
 function Thumb({ r, preview }) {
   if (r.thumb) return <img src={preview ? r.thumb + '/preview' : r.thumb} alt="" loading="lazy" style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', background: 'var(--cream)' }} />;
-  return <span aria-hidden="true" style={{ width: '100%', aspectRatio: '4 / 3', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--mint-tint)', color: '#1F5E37', fontSize: 56, fontWeight: 800 }}>{String(r.name || '?').charAt(0)}</span>;
+  return <span aria-hidden="true" style={{ width: '100%', aspectRatio: '4 / 3', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--mint-tint)', color: '#2B4200', fontSize: 56, fontWeight: 800 }}>{String(r.name || '?').charAt(0)}</span>;
 }
 
 function useFavourites(uid) {
@@ -138,14 +138,14 @@ function RecipeCard({ r, fav, uid }) {
           <span style={{ fontSize: 17, fontWeight: 800, lineHeight: 1.25 }}>{r.name}</span>
           <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--muted)' }}>{[r.area, r.category].filter(Boolean).join(' · ')}</span>
           <span style={{ fontSize: 14 }}><strong>You have {e.matched.length}</strong> · missing {e.missing.length}</span>
-          {e.soonest !== null && e.soonest <= 3 && <span className="badge" style={{ alignSelf: 'flex-start', background: '#FFF3C4', color: '#5C4300', fontSize: 12 }}>{daysText(e.soonest)}</span>}
-          {e.balanced && <span className="badge" style={{ alignSelf: 'flex-start', background: 'var(--mint-tint)', color: '#1F5E37', fontSize: 12 }}>Balanced meal</span>}
-          {e.dietIssues.map((d) => <span key={d} className="badge" style={{ alignSelf: 'flex-start', background: 'var(--coral-tint)', color: '#8E2C26', fontSize: 12 }}>⚠ {d}</span>)}
+          {e.soonest !== null && e.soonest <= 3 && <span className="badge" style={{ alignSelf: 'flex-start', background: '#FF9F0A', color: '#241400', fontSize: 12 }}>{daysText(e.soonest)}</span>}
+          {e.balanced && <span className="badge" style={{ alignSelf: 'flex-start', background: 'var(--mint-tint)', color: '#2B4200', fontSize: 12 }}>Balanced meal</span>}
+          {e.dietIssues.map((d) => <span key={d} className="badge" style={{ alignSelf: 'flex-start', background: 'var(--danger-tint)', color: '#B0001F', fontSize: 12 }}>⚠ {d}</span>)}
         </span>
       </Link>
       <div style={{ padding: '4px 8px 10px', display: 'flex', justifyContent: 'flex-end' }}>
         <button type="button" className="icon-btn" aria-pressed={fav} aria-label={`${fav ? 'Remove' : 'Save'} ${r.name} ${fav ? 'from' : 'to'} favourites`}
-          style={{ color: fav ? '#D9524C' : 'var(--muted)' }} onClick={() => setFavourite(uid, r, !fav)}><HeartGlyph on={fav} /></button>
+          style={{ color: fav ? '#B5009A' : 'var(--muted)' }} onClick={() => setFavourite(uid, r, !fav)}><HeartGlyph on={fav} /></button>
       </div>
     </article>
   );
@@ -215,7 +215,7 @@ export function RecipeDetail() {
           {e.dietIssues.map((d) => <div key={d} className="alert alert-error"><span>⚠ {d}. It doesn’t match your preferences.</span></div>)}
           {tip && <p className="note" style={{ margin: 0 }}>{tip}</p>}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-            <button type="button" className="btn btn-secondary btn-sm" aria-pressed={fav} onClick={() => setFavourite(user.uid, recipe, !fav)} style={{ color: fav ? '#D9524C' : undefined }}>
+            <button type="button" className="btn btn-secondary btn-sm" aria-pressed={fav} onClick={() => setFavourite(user.uid, recipe, !fav)} style={{ color: fav ? '#B5009A' : undefined }}>
               <HeartGlyph on={fav} /> {fav ? 'Saved' : 'Save to favourites'}
             </button>
             {recipe.youtube && <a className="btn btn-secondary btn-sm" href={recipe.youtube} target="_blank" rel="noreferrer">Watch video</a>}

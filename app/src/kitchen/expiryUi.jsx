@@ -71,7 +71,7 @@ export function AutoWastedNote({ kitchen }) {
   const unique = [...new Set(names)];
   const list = unique.length <= 3 ? unique.join(', ') : `${unique.slice(0, 3).join(', ')} and ${unique.length - 3} more`;
   return (
-    <p role="status" className="note" style={{ margin: 0, background: 'var(--error-tint)', color: '#8E2C26', fontWeight: 700, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+    <p role="status" className="note" style={{ margin: 0, background: 'var(--error-tint)', color: '#B0001F', fontWeight: 700, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
       <span><CheckGlyph size={16} /> {list} went past {unique.length === 1 ? 'its' : 'their'} date, so {unique.length === 1 ? 'it was' : 'they were'} moved to the waste log.</span>
       <Link to="/kitchen/removed" style={{ color: 'inherit' }}>Still have {unique.length === 1 ? 'it' : 'one'}? Put it back</Link>
     </p>
@@ -125,9 +125,9 @@ export function ExpiredSection({ groups, kitchen, members, shared, compact = fal
   };
 
   return (
-    <section id="expired" aria-labelledby="expired-h" className="card" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 12, border: '2px solid #FFE3E1' }}>
+    <section id="expired" aria-labelledby="expired-h" className="card" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 12, border: '2px solid #E8002D' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <h2 id="expired-h" className="h2" style={{ fontSize: compact ? 24 : 28, display: 'flex', alignItems: 'center', gap: 10, color: '#8E2C26' }}>
+        <h2 id="expired-h" className="h2" style={{ fontSize: compact ? 24 : 28, display: 'flex', alignItems: 'center', gap: 10, color: '#B0001F' }}>
           <WarnGlyph />Expired{groups.length ? ` · ${plural(groups.length, 'item')}` : ''}
         </h2>
         {groups.length > 1 && (

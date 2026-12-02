@@ -124,7 +124,7 @@ export default function HomeDashboard() {
         {soon.length > 0 && <SoonGrid groups={soon} members={members} shared={shared} limit={8} />}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
           {soon.length > 8 && <Link to="/kitchen/expiry" style={{ fontSize: 14 }}>See all {soon.length} to use soon</Link>}
-          {expired > 0 && <Link to="/kitchen/expiry#expired" style={{ fontSize: 14, color: '#8E2C26' }}>{plural(expired, 'item')} kept past {expired === 1 ? 'its' : 'their'} date</Link>}
+          {expired > 0 && <Link to="/kitchen/expiry#expired" style={{ fontSize: 14, color: '#B0001F' }}>{plural(expired, 'item')} kept past {expired === 1 ? 'its' : 'their'} date</Link>}
         </div>
       </section>
 

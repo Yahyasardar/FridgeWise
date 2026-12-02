@@ -124,7 +124,7 @@ function ListBody({ scope, kitchen }) {
                 <div key={s.nameKey} className="inv-row" style={{ gap: 10 }}>
                   <span style={{ flex: '1 1 160px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <span style={{ fontSize: 16, fontWeight: 800 }}>{s.name}</span>
-                    <span style={{ fontSize: 13, fontWeight: 700, color: s.kind === 'expired' ? '#8E2C26' : 'var(--muted)' }}>{s.reason}{s.expiry ? ` ${shortDate(s.expiry)}` : ''}</span>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: s.kind === 'expired' ? '#B0001F' : 'var(--muted)' }}>{s.reason}{s.expiry ? ` ${shortDate(s.expiry)}` : ''}</span>
                   </span>
                   <button type="button" className="pill" aria-label={`Add ${s.name} to the list`} onClick={() => add({ name: s.name, catalogId: s.catalogId, auto: 'suggestion', reason: s.reason })}><PlusGlyph size={16} /> Add</button>
                 </div>
@@ -227,7 +227,7 @@ function Row({ e, scope, onError }) {
   const save = (p) => p.catch((err) => onError(friendlyError(err)));
   const amount = e.amount ? formatAmount({ mode: 'amount', amount: e.amount, unit: e.unit }) : null;
   return (
-    <div className="inv-row" style={{ gap: 10, alignItems: 'flex-start', background: e.priority && !e.checked ? '#FFF9E6' : undefined }}>
+    <div className="inv-row" style={{ gap: 10, alignItems: 'flex-start', background: e.priority && !e.checked ? '#FFF1DA' : undefined }}>
       <button type="button" role="checkbox" aria-checked={!!e.checked} aria-label={`${e.checked ? 'Untick' : 'Tick off'} ${e.name}`}
         onClick={() => save(setChecked(scope, user, e, !e.checked))}
         style={{ flexShrink: 0, width: 44, height: 44, borderRadius: 14, border: '2px solid var(--cocoa)', background: e.checked ? 'var(--mint)' : '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
@@ -236,7 +236,7 @@ function Row({ e, scope, onError }) {
       <span style={{ flex: '1 1 160px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, paddingTop: 2 }}>
         <span style={{ fontSize: 16, fontWeight: 800, textDecoration: e.checked ? 'line-through' : 'none' }}>
           {e.name}{amount && <span style={{ fontWeight: 700, color: 'var(--muted)' }}> · {amount}</span>}
-          {e.priority && <span className="badge" style={{ marginLeft: 8, background: '#FFF3C4', color: '#5C4300', fontSize: 12 }}>Priority</span>}
+          {e.priority && <span className="badge" style={{ marginLeft: 8, background: '#FF9F0A', color: '#241400', fontSize: 12 }}>Priority</span>}
         </span>
         {(e.reason || (scope.kind === 'kitchen' && e.addedByName)) && (
           <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--muted)' }}>
@@ -255,7 +255,7 @@ function Row({ e, scope, onError }) {
       {!e.checked && (
         <>
           <button type="button" className="icon-btn" aria-pressed={!!e.priority} aria-label={`Priority: ${e.name}`} title="Priority"
-            onClick={() => save(updateEntry(scope, e.id, { priority: !e.priority }))} style={{ color: e.priority ? '#B07A00' : 'var(--muted)' }}><StarGlyph on={e.priority} /></button>
+            onClick={() => save(updateEntry(scope, e.id, { priority: !e.priority }))} style={{ color: e.priority ? '#D97700' : 'var(--muted)' }}><StarGlyph on={e.priority} /></button>
           <button type="button" className="icon-btn" aria-label={`Note for ${e.name}`} title="Note" onClick={() => setEditing((v) => !v)}><NoteGlyph /></button>
         </>
       )}

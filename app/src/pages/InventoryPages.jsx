@@ -288,7 +288,7 @@ function AddItemBody() {
               const spot = defaultsFor(r, active, user).location;
               const detailsQ = r.mine && !r.catalogId ? `my=${encodeURIComponent(r.id.slice(3))}` : `from=${encodeURIComponent(r.id)}`;
               return (
-                <div key={r.id} className="result-row" style={{ background: on ? '#EAF7EE' : 'transparent' }}>
+                <div key={r.id} className="result-row" style={{ background: on ? '#F2FFD1' : 'transparent' }}>
                   <span aria-hidden="true" className="ktile" style={{ width: 48, height: 48, background: tileFor(r), fontFamily: 'var(--display)', fontSize: 20, fontWeight: 800 }}>{r.name.charAt(0)}</span>
                   <span style={{ flex: '1 1 200px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <span style={{ fontSize: 16, fontWeight: 800 }}>{r.name}</span>
@@ -434,7 +434,7 @@ function QuickAddBody() {
                   </span>
                 </label>
                 {on && r.mode !== 'level' && (
-                  <div role="group" aria-label={`How many ${r.name}`} style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 2, padding: 3, borderRadius: 999, background: '#fff', border: '1.5px solid #D9D2CB' }}>
+                  <div role="group" aria-label={`How many ${r.name}`} style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 2, padding: 3, borderRadius: 999, background: '#fff', border: '1.5px solid #CDCEDC' }}>
                     <button type="button" className="step-btn" aria-label="Less" onClick={() => upd(r.id, n - 1)}>−</button>
                     <span style={{ minWidth: 64, textAlign: 'center', fontSize: 15, fontWeight: 800 }}>{formatAmount({ mode: 'amount', amount: r.amount * n, unit: r.unit, noun: r.noun })}</span>
                     <button type="button" className="step-btn" aria-label="More" onClick={() => upd(r.id, n + 1)}>+</button>

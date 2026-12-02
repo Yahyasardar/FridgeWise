@@ -33,14 +33,14 @@ export function useMembers(kitchenId) {
 
 export function expiryInfo(expiry) {
   const d = daysLeft(expiry);
-  if (d === null) return { d, label: 'No date', bg: '#F3ECE4', fg: '#5E5552' };
-  if (d < 0) return { d, label: 'Expired', bg: '#FFE3E1', fg: '#8E2C26' };
-  if (d === 0) return { d, label: 'Today', bg: '#FFE3E1', fg: '#8E2C26' };
-  if (d === 1) return { d, label: 'Tomorrow', bg: '#FFF3C4', fg: '#5C4300' };
-  if (d <= 3) return { d, label: `${d} days`, bg: '#FFF3C4', fg: '#5C4300' };
-  if (d < 14) return { d, label: `${d} days`, bg: '#D6F0DC', fg: '#1F5E37' };
-  if (d < 60) return { d, label: `${Math.round(d / 7)} weeks`, bg: '#D6F0DC', fg: '#1F5E37' };
-  return { d, label: `${Math.round(d / 30)} months`, bg: '#D6F0DC', fg: '#1F5E37' };
+  if (d === null) return { d, label: 'No date', bg: '#ECEDF5', fg: '#55536A' };
+  if (d < 0) return { d, label: 'Expired', bg: '#E8002D', fg: '#FFFFFF' };
+  if (d === 0) return { d, label: 'Today', bg: '#E8002D', fg: '#FFFFFF' };
+  if (d === 1) return { d, label: 'Tomorrow', bg: '#FF9F0A', fg: '#241400' };
+  if (d <= 3) return { d, label: `${d} days`, bg: '#FF9F0A', fg: '#241400' };
+  if (d < 14) return { d, label: `${d} days`, bg: '#B7FF00', fg: '#2B4200' };
+  if (d < 60) return { d, label: `${Math.round(d / 7)} weeks`, bg: '#B7FF00', fg: '#2B4200' };
+  return { d, label: `${Math.round(d / 30)} months`, bg: '#B7FF00', fg: '#2B4200' };
 }
 
 export function ExpiryBadge({ expiry, wide }) {
@@ -69,11 +69,11 @@ export function dateLine(item) {
 // ---------- owner (F27: words, not colour alone) ----------
 
 export function ownerOf(item, uid, members) {
-  if (item.shared) return { label: 'Shared', mark: 'S', bg: '#E3F3FB' };
-  if (item.ownerId === uid) return { label: 'Yours', mark: 'Y', bg: '#FFE3E1' };
+  if (item.shared) return { label: 'Shared', mark: 'S', bg: '#D4FDFF' };
+  if (item.ownerId === uid) return { label: 'Yours', mark: 'Y', bg: '#FFD6F6' };
   const m = (members || []).find((x) => x.id === item.ownerId);
   const name = m ? m.name : 'A housemate';
-  return { label: name.split(' ')[0], mark: initials(name), bg: '#EDE6FB' };
+  return { label: name.split(' ')[0], mark: initials(name), bg: '#F3E1FF' };
 }
 
 export function OwnerBadge({ item, members, size = 26 }) {
@@ -91,10 +91,10 @@ export function OwnerBadge({ item, members, size = 26 }) {
 
 export function LevelBars({ level, w = 14 }) {
   const n = { low: 1, half: 2, full: 3 }[level] || 0;
-  const c = level === 'low' ? '#D9524C' : '#3D3533';
+  const c = level === 'low' ? '#B5009A' : '#15131F';
   return (
     <span aria-hidden="true" style={{ display: 'flex', gap: 3 }}>
-      {[1, 2, 3].map((i) => <span key={i} style={{ width: w, height: 10, borderRadius: 3, background: n >= i ? c : '#E3DCD3' }} />)}
+      {[1, 2, 3].map((i) => <span key={i} style={{ width: w, height: 10, borderRadius: 3, background: n >= i ? c : '#D3D4E2' }} />)}
     </span>
   );
 }
@@ -112,7 +112,7 @@ export function Stepper({ value, onChange, step = 1, unit, label = 'Amount', siz
   };
   const btn = { width: size, height: size, border: 'none', borderRadius: '50%', background: 'transparent', color: 'var(--cocoa)', fontSize: 22, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' };
   return (
-    <div role="group" aria-label={label} style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 2, padding: 3, borderRadius: 999, background: '#fff', border: '1.5px solid #D9D2CB' }}>
+    <div role="group" aria-label={label} style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 2, padding: 3, borderRadius: 999, background: '#fff', border: '1.5px solid #CDCEDC' }}>
       <button type="button" aria-label="Less" style={btn} disabled={value <= 0} onClick={() => commit(Math.max(0, Math.round((value - step) * 1000) / 1000))}>−</button>
       <input aria-label={label} inputMode="decimal" value={text} style={{ width: inputWidth, height: size, border: 'none', textAlign: 'center', fontFamily: 'inherit', fontSize: 16, fontWeight: 800, color: 'var(--cocoa)', background: 'transparent', padding: 0 }}
         onChange={(e) => {

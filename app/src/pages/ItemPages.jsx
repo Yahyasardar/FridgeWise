@@ -193,7 +193,7 @@ function ItemFormBody({ source, editing, kitchen, user, profile, members, naviga
                     {UNITS.map((u) => <button key={u} type="button" role="radio" aria-checked={f.unit === u} className="unit-btn" onClick={() => pickUnit(u)}>{u}</button>)}
                   </div>
                 </div>
-                {conv && <span role="status" className="badge" style={{ alignSelf: 'flex-start', height: 32, background: '#E3F3FB', color: '#1D5470', fontSize: 14 }}><InfoGlyph /> Saved as {conv}</span>}
+                {conv && <span role="status" className="badge" style={{ alignSelf: 'flex-start', height: 32, background: '#D4FDFF', color: '#005A60', fontSize: 14 }}><InfoGlyph /> Saved as {conv}</span>}
               </>
             ) : (
               <>
@@ -220,7 +220,7 @@ function ItemFormBody({ source, editing, kitchen, user, profile, members, naviga
               {/* US16: a past date is allowed, after a warning; the item is saved as expired
                   and, because it was added after its date, isn't thrown out by itself. */}
               {f.expiry && daysLeft(f.expiry) < 0 && (
-                <span role="alert" style={{ fontSize: 13, fontWeight: 700, color: '#8E2C26' }}>This date has passed, so it will be listed as Expired, not in stock. Check the date if that's not right.</span>
+                <span role="alert" style={{ fontSize: 13, fontWeight: 700, color: '#B0001F' }}>This date has passed, so it will be listed as Expired, not in stock. Check the date if that's not right.</span>
               )}
             </div>
             <div className="field">
@@ -391,10 +391,10 @@ function ItemDetailBody() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
             <h1 className="title" style={{ lineHeight: 1 }}>{first.name}</h1>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              <span className="badge" style={{ background: '#E3F3FB', fontSize: 13 }}>{first.location}</span>
-              <span className="badge" style={{ background: '#F3ECE4', fontSize: 13 }}>{first.category}</span>
-              {first.brand && <span className="badge" style={{ background: '#EDE6FB', fontSize: 13 }}>{first.brand}</span>}
-              {first.calories != null && <span className="badge" style={{ background: '#FFF3C4', color: '#5C4300', fontSize: 13 }}>{first.calories} kcal / serving</span>}
+              <span className="badge" style={{ background: '#D4FDFF', fontSize: 13 }}>{first.location}</span>
+              <span className="badge" style={{ background: '#ECEDF5', fontSize: 13 }}>{first.category}</span>
+              {first.brand && <span className="badge" style={{ background: '#F3E1FF', fontSize: 13 }}>{first.brand}</span>}
+              {first.calories != null && <span className="badge" style={{ background: '#FF9F0A', color: '#241400', fontSize: 13 }}>{first.calories} kcal / serving</span>}
               {active.type === 'shared' && <OwnerBadge item={first} members={members} size={28} />}
             </div>
           </div>
@@ -409,7 +409,7 @@ function ItemDetailBody() {
       {first.note && <p className="note" style={{ marginTop: 16 }}><InfoGlyph />{first.note}</p>}
       {/* F32 / US16: safety wording for use-by, quality wording for best-before. */}
       {e.d !== null && e.d < 0 && (
-        <p className="note" role="note" style={{ marginTop: 16, background: 'var(--error-tint)', color: '#8E2C26', fontWeight: 700 }}>
+        <p className="note" role="note" style={{ marginTop: 16, background: 'var(--error-tint)', color: '#B0001F', fontWeight: 700 }}>
           <InfoGlyph />{passedAdvice(first.dateType)}{batches.length > 1 ? ' Taking some out uses the expired batch first.' : ''}
         </p>
       )}
@@ -483,7 +483,7 @@ function BatchRow({ b, n, single, kitchen, user, profile, onError, onDeleted }) 
       <span style={{ flex: '1 1 160px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
         <span style={{ fontSize: 16, fontWeight: 800 }}>Bought {shortDate(added)}</span>
         <span style={{ fontSize: 13, color: 'var(--muted)' }}>
-          Added by {by} · {urgent ? <strong style={{ color: '#8E2C26' }}>{dateLine(b)}</strong> : dateLine(b)}
+          Added by {by} · {urgent ? <strong style={{ color: '#B0001F' }}>{dateLine(b)}</strong> : dateLine(b)}
         </span>
       </span>
       {b.mode === 'level' ? (
@@ -540,7 +540,7 @@ function BatchMenu({ b, n, kitchen, user, profile, onError, onDeleted }) {
 
 export function RecentlyRemoved() { return <WithKitchen><RemovedBody /></WithKitchen>; }
 
-const TAGS = { used: ['Used', '#D6F0DC', '#1F5E37'], wasted: ['Wasted', '#FFE3E1', '#8E2C26'], removed: ['Removed', '#F3ECE4', '#5E5552'] };
+const TAGS = { used: ['Used', '#B7FF00', '#2B4200'], wasted: ['Wasted', '#E8002D', '#FFFFFF'], removed: ['Removed', '#ECEDF5', '#55536A'] };
 
 function ago(d) {
   if (!d) return 'just now';
@@ -586,10 +586,10 @@ function RemovedBody() {
             {rows.map((r) => {
               const at = toDate(r.at);
               const left = Math.max(0, REMOVED_DAYS - Math.floor((Date.now() - (at ? at.getTime() : Date.now())) / 864e5));
-              const [tag, tbg, tfg] = r.mistake ? ['Deleted', '#F3ECE4', '#5E5552'] : (TAGS[r.how] || TAGS.removed);
+              const [tag, tbg, tfg] = r.mistake ? ['Deleted', '#ECEDF5', '#55536A'] : (TAGS[r.how] || TAGS.removed);
               const st = back[r.id];
               return (
-                <li key={r.id} className="removed-row" style={{ background: st && st.restored ? '#EAF7EE' : 'transparent' }}>
+                <li key={r.id} className="removed-row" style={{ background: st && st.restored ? '#F2FFD1' : 'transparent' }}>
                   <span style={{ flex: '1 1 220px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <span style={{ fontSize: 16, fontWeight: 800 }}>{r.name}{r.mode !== 'level' && r.amount ? `, ${formatAmount(r)}` : ''}</span>
                     <span style={{ fontSize: 13, color: 'var(--muted)' }}>{r.byId === user.uid ? 'You' : (r.byName || '').split(' ')[0]} · {ago(at)} · {r.location}</span>

@@ -91,7 +91,7 @@ export function StockCard({ kitchen, item, items }) {
     <section aria-labelledby="stock-h" className="card" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 6, maxWidth: 560 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
         <h2 id="stock-h" className="h2" style={{ fontSize: 22 }}>Stock</h2>
-        <span className="badge" style={{ background: state ? '#FFF3C4' : 'var(--mint-tint)', color: state ? '#5C4300' : '#1F5E37', fontSize: 13 }}>
+        <span className="badge" style={{ background: state ? '#FF9F0A' : 'var(--mint-tint)', color: state ? '#241400' : '#2B4200', fontSize: 13 }}>
           {state === 'finished' ? 'Finished' : state === 'low' ? 'Running low' : 'In stock'}
         </span>
         {saved && <span className="small" role="status">Saved</span>}

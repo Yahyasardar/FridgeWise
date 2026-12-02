@@ -1,10 +1,10 @@
 // Turns activity entries (F13) into words, shared by the feed and the toast.
 export const KIND_STYLE = {
-  added: { badge: 'Added', bg: '#D6F0DC', fg: '#1F5E37' },
-  edited: { badge: 'Edited', bg: '#E3F3FB', fg: '#1D5470' },
-  used: { badge: 'Used up', bg: '#FFF3C4', fg: '#5C4300' },
-  removed: { badge: 'Removed', bg: '#FFE3E1', fg: '#8E2C26' },
-  people: { badge: 'People', bg: '#EDE6FB', fg: '#4B3A80' }
+  added: { badge: 'Added', bg: '#B7FF00', fg: '#2B4200' },
+  edited: { badge: 'Edited', bg: '#D4FDFF', fg: '#005A60' },
+  used: { badge: 'Used up', bg: '#FF9F0A', fg: '#241400' },
+  removed: { badge: 'Removed', bg: '#E8002D', fg: '#FFFFFF' },
+  people: { badge: 'People', bg: '#F3E1FF', fg: '#5B1F8A' }
 };
 
 export function describe(e, uid) {

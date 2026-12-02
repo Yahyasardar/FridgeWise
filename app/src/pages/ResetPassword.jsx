@@ -10,7 +10,7 @@ import { isStrongEnough } from '../lib/passwordRules';
 function SessionExpired() {
   return (
     <AuthLayout variant="reset">
-      <div className="icon-tile" style={{ background: 'var(--coral-tint)', color: 'var(--error)' }}><AlertIcon size={34} /></div>
+      <div className="icon-tile" style={{ background: 'var(--danger-tint)', color: 'var(--error)' }}><AlertIcon size={34} /></div>
       <h1 className="title" style={{ marginTop: 24 }}>Let's start that again</h1>
       <p className="lead">This reset took too long, or the code was already used. Codes work once and for 10 minutes.</p>
       <Link to="/forgot-password" className="btn btn-primary btn-block" style={{ marginTop: 32 }}>Get a new code <ArrowIcon /></Link>
@@ -86,8 +86,8 @@ function ResetPassword({ email, resetToken }) {
 
 export function ResetDone() {
   const confetti = [
-    { top: 8, left: 18, w: 14, c: '#FFA552' }, { top: 20, right: 10, w: 10, c: '#C9B9F2' },
-    { bottom: 14, left: 6, w: 10, c: '#A9D8F0' }, { bottom: 4, right: 26, w: 16, c: '#FFE28A' }, { top: 64, right: -4, w: 8, c: '#FF7F79' }
+    { top: 8, left: 18, w: 14, c: '#00F6FF' }, { top: 20, right: 10, w: 10, c: '#C99BFF' },
+    { bottom: 14, left: 6, w: 10, c: '#FF8AE6' }, { bottom: 4, right: 26, w: 16, c: '#00F6FF' }, { top: 64, right: -4, w: 8, c: '#FF29D4' }
   ];
   return (
     <AuthLayout variant="done">
@@ -96,9 +96,9 @@ export function ResetDone() {
           {confetti.map((d, i) => (
             <span key={i} style={{ position: 'absolute', top: d.top, left: d.left, right: d.right, bottom: d.bottom, width: d.w, height: d.w, borderRadius: '50%', background: d.c }} />
           ))}
-          <div style={{ width: 120, height: 120, borderRadius: '50%', background: '#D6F0DC', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <div style={{ width: 84, height: 84, borderRadius: '50%', background: '#A8DDB5', boxShadow: '0 4px 0 #7FC291', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <CheckIcon size={44} color="#3D3533" sw={3} />
+          <div style={{ width: 120, height: 120, borderRadius: '50%', background: '#B7FF00', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ width: 84, height: 84, borderRadius: '50%', background: '#B7FF00', boxShadow: '0 4px 0 #8ACC00', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <CheckIcon size={44} color="#15131F" sw={3} />
             </div>
           </div>
         </div>

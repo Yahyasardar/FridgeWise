@@ -46,7 +46,7 @@ export function spotStyle(name) {
   return { bg: 'var(--mint)', Icon: BoxGlyph };
 }
 
-const AVATARS = ['#FFE28A', '#A9D8F0', '#C9B9F2', '#A8DDB5', '#FFE3E1', '#FFD1A8'];
+const AVATARS = ['#00F6FF', '#FF8AE6', '#C99BFF', '#B7FF00', '#FFD6F6', '#FFC07A'];
 export function avatarColor(id = '') {
   let h = 0;
   for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
