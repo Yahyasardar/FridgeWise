@@ -1,5 +1,6 @@
 // Epic 6 pieces shared by the Shopping list, Home and the item page.
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { friendlyError } from '../auth/errors';
 import { ErrorAlert } from '../components/ui';
@@ -10,6 +11,7 @@ import { formatAmount, entryUnit, fromBase, toBase } from '../lib/units';
 import { lowState, staplePlan, stockId } from '../lib/grocery.js';
 import { watchList, watchStock, saveStock, syncStaples } from '../lib/groceryStore';
 import { Switch } from '../pages/ReminderSettings';
+import { stockChanged } from '../lib/reminders';
 
 // Each hook keeps the data with the list or kitchen it came from, so right
 // after a switch the old kitchen's data is never handed back for the new one.
@@ -75,7 +77,12 @@ export function StockCard({ kitchen, item, items }) {
 
   const save = async (changes) => {
     setError(null); setSaved(false);
-    try { await Promise.race([saveStock(kitchen.id, user, profile, { ...item, nameKey: nk }, changes), new Promise((r) => setTimeout(r, 3000))]); setSaved(true); } catch (err) { setError(friendlyError(err)); }
+    try {
+      const p = saveStock(kitchen.id, user, profile, { ...item, nameKey: nk }, changes);
+      // A new level or staple can make it low right now: alert straight away.
+      p.then(() => stockChanged(kitchen, user)).catch(() => {});
+      await Promise.race([p, new Promise((r) => setTimeout(r, 3000))]); setSaved(true);
+    } catch (err) { setError(friendlyError(err)); }
   };
   const saveLevel = () => {
     const t = String(value).trim();
@@ -102,12 +109,23 @@ export function StockCard({ kitchen, item, items }) {
       {amountItem && (
         <div style={{ borderTop: '1px solid var(--line-soft)', paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
           <label htmlFor="low-at" style={{ fontSize: 16, fontWeight: 800 }}>Running low at</label>
-          <span className="small" style={{ margin: 0 }}>Leave empty for the default: {def}.</span>
+          <span className="small" style={{ margin: 0 }}>Leave empty for the default: {def}. When it drops to this, you get a push notification (if low-stock alerts are on in <Link to="/settings/reminders">Reminders</Link>).</span>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <input id="low-at" className="input" inputMode="decimal" style={{ width: 120, height: 48 }} value={value}
               onChange={(e) => setValue(e.target.value)} onBlur={saveLevel} onKeyDown={(e) => { if (e.key === 'Enter') saveLevel(); }} placeholder="Default" />
             <span style={{ fontWeight: 800 }}>{showUnit === 'pieces' ? (item.noun ? item.noun + 's' : 'pieces') : showUnit}</span>
           </div>
+        </div>
+      )}
+      {!amountItem && (
+        <div style={{ borderTop: '1px solid var(--line-soft)', paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <label htmlFor="low-level" style={{ fontSize: 16, fontWeight: 800 }}>Running low at</label>
+          <span className="small" style={{ margin: 0 }}>When it drops to this level, you get a push notification (if low-stock alerts are on in <Link to="/settings/reminders">Reminders</Link>).</span>
+          <select id="low-level" className="input" style={{ width: 200, height: 48 }} value={(setting && setting.lowLevel) || 'low'}
+            onChange={(e) => save({ lowLevel: e.target.value === 'low' ? null : e.target.value })}>
+            <option value="low">Low (default)</option>
+            <option value="half">Half</option>
+          </select>
         </div>
       )}
       {error && <ErrorAlert>{error}</ErrorAlert>}

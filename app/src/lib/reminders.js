@@ -7,7 +7,20 @@ import { queued } from './sync';
 import { todayISO } from './dates';
 import { settingsOf, snoozeEntry } from './notifications.js';
 
-const VAPID_PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY || '';
+// The push key comes from the server (POST /api/notifications { action:
+// 'config' }), so the app works without a build-time key. A build-time
+// VITE_VAPID_PUBLIC_KEY is only used if the server can't be reached.
+const BUILD_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY || '';
+let serverKey = null;   // promise of the key, or '' when push isn't set up
+export function pushServerKey() {
+  if (!serverKey) {
+    serverKey = fetch('/api/notifications', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'config' }) })
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((d) => d.publicKey || BUILD_KEY)
+      .catch(() => { serverKey = null; return BUILD_KEY; });
+  }
+  return serverKey;
+}
 
 export function pushSupport() {
   const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
@@ -20,8 +33,7 @@ export function pushSupport() {
     standalone,
     // iPhone: web push only from the Home Screen app, iOS 16.4+ (Q28).
     needsInstall: isIOS && !standalone,
-    permission: supported ? Notification.permission : 'unsupported',
-    configured: !!VAPID_PUBLIC_KEY
+    permission: supported ? Notification.permission : 'unsupported'
   };
 }
 
@@ -51,6 +63,14 @@ function keyBytes(b64) {
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 }
 
+function sameKey(sub, key) {
+  const k = sub.options && sub.options.applicationServerKey;
+  if (!k) return true;
+  const a = new Uint8Array(k);
+  const b = keyBytes(key);
+  return a.length === b.length && a.every((x, i) => x === b[i]);
+}
+
 async function api(user, action, body = {}) {
   let res;
   try {
@@ -78,10 +98,13 @@ export async function enablePush(user) {
   const permission = await Notification.requestPermission();
   await saveNotif(user.uid, { explained: true, permission, tz: deviceTimeZone() });
   if (permission !== 'granted') return permission;
-  if (!s.configured) return 'granted';      // keys not set up yet: in-app reminders only
+  const key = await pushServerKey();
+  if (!key) return 'granted';              // keys not set up yet: in-app reminders only
   const reg = await registration();
   let sub = await reg.pushManager.getSubscription();
-  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_PUBLIC_KEY) });
+  // Made with another key (e.g. before the server's keys changed): start again.
+  if (sub && !sameKey(sub, key)) { await sub.unsubscribe().catch(() => {}); sub = null; }
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
   await api(user, 'subscribe', { subscription: sub.toJSON(), tz: deviceTimeZone() });
   return 'granted';
 }
@@ -109,6 +132,16 @@ export async function disablePush(user) {
 }
 
 export const sendTestReminder = (user) => api(user, 'test');
+
+// After an amount or level goes down: the server sends the low-stock push
+// straight away to whoever should hear (staple or running-low level), instead
+// of waiting for the reminder hour. Fire and forget; offline it is skipped
+// and the hourly run catches it.
+export function stockChanged(kitchen, user) {
+  if (!kitchen || !kitchen.id || !user || typeof fetch === 'undefined') return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+  api(user, 'stock-check', { kitchenId: kitchen.id }).catch(() => {});
+}
 
 // ---------- in-app snooze / dismiss (F39) ----------
 

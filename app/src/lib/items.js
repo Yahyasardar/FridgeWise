@@ -27,6 +27,7 @@ import { CATALOG, nameKey } from './catalog';
 import { formatAmount, baseOf, toBase } from './units';
 import { todayISO, daysLeft, byExpiry } from './dates';
 import { queued } from './sync';
+import { stockChanged } from './reminders';
 
 export const REMOVED_DAYS = 30;
 const itemsCol = (kid) => collection(db, 'kitchens', kid, 'items');
@@ -183,6 +184,7 @@ export async function setAmount(kitchen, user, profile, item, amount) {
   batch.update(doc(itemsCol(kitchen.id), item.id), { amount: Math.max(0, amount), updatedAt: serverTimestamp(), updatedBy: user.uid });
   logActivity(batch, kitchen.id, user, profile, 'item-edited', item, formatAmount({ ...item, amount }));
   await queued(batch.commit(), `Changing the amount of ${item.name}`);
+  stockChanged(kitchen, user);
 }
 
 export async function setLevel(kitchen, user, profile, item, level) {
@@ -190,6 +192,7 @@ export async function setLevel(kitchen, user, profile, item, level) {
   batch.update(doc(itemsCol(kitchen.id), item.id), { level, updatedAt: serverTimestamp(), updatedBy: user.uid });
   logActivity(batch, kitchen.id, user, profile, 'item-edited', item, formatAmount({ ...item, level }));
   await queued(batch.commit(), `Changing the level of ${item.name}`);
+  stockChanged(kitchen, user);
 }
 
 // F23: "Delete (added by mistake)". It still goes to Recently removed, so
@@ -245,7 +248,27 @@ export async function takeOut(kitchen, user, profile, batches, how, amount = nul
   const qty = first.mode === 'level' ? null : formatAmount({ ...first, amount: taken });
   logActivity(batch, kitchen.id, user, profile, type, first, qty);
   await queued(batch.commit(), `Taking out ${first.name}`);
+  stockChanged(kitchen, user);
   return entries;
+}
+
+// Using part of an item tracked by level (e.g. basmati rice, atta): the
+// batch that expires first goes down to toLevel ('half' | 'low') instead of
+// being taken out. It is still logged as used / wasted / removed, and goes
+// to Recently removed, where Restore puts the level back.
+export async function takeLevel(kitchen, user, profile, batches, how, toLevel) {
+  const b = batches.filter((x) => x.mode === 'level').sort(byExpiry)[0];
+  if (!b) throw Object.assign(new Error('not-level'), { code: 'items/not-level' });
+  const batch = writeBatch(db);
+  batch.update(doc(itemsCol(kitchen.id), b.id), { level: toLevel, updatedAt: serverTimestamp(), updatedBy: user.uid });
+  const ref = doc(removedCol(kitchen.id));
+  const entry = { ...removalEntry(b, how, null, user, profile), toLevel };
+  batch.set(ref, entry);
+  const type = { used: 'item-consumed', wasted: 'item-wasted', removed: 'item-removed' }[how];
+  logActivity(batch, kitchen.id, user, profile, type, b, `some (now ${formatAmount({ ...b, level: toLevel }).toLowerCase()})`);
+  await queued(batch.commit(), `Taking out some ${b.name}`);
+  stockChanged(kitchen, user);
+  return [{ id: ref.id, ...entry }];
 }
 
 // Epic 4: an expired batch going to the waste log by itself (see

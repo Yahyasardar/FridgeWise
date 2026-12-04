@@ -73,11 +73,18 @@ export default defineConfig(({ mode }) => {
           navigateFallbackDenylist: [/^\/api\//],
           // Epic 5: reminder notifications and their Snooze / Dismiss buttons.
           importScripts: ['/push-sw.js'],
-          // Epic 8 (F56): recipe photos stay available offline.
+          // Epic 8 (F56): recipes stay available offline. Photos are kept
+          // once loaded (recipeApi.js loads them ahead of time); recipe data
+          // from TheMealDB is also kept here, as a second copy next to the
+          // one in localStorage. Nothing else is cached at runtime.
           runtimeCaching: [{
             urlPattern: /^https:\/\/www\.themealdb\.com\/images\//,
             handler: 'CacheFirst',
-            options: { cacheName: 'recipe-images', expiration: { maxEntries: 200, maxAgeSeconds: 30 * 24 * 3600 }, cacheableResponse: { statuses: [0, 200] } }
+            options: { cacheName: 'recipe-images', expiration: { maxEntries: 400, maxAgeSeconds: 30 * 24 * 3600 }, cacheableResponse: { statuses: [0, 200] } }
+          }, {
+            urlPattern: /^https:\/\/www\.themealdb\.com\/api\/json\//,
+            handler: 'NetworkFirst',
+            options: { cacheName: 'recipe-data', networkTimeoutSeconds: 6, expiration: { maxEntries: 300, maxAgeSeconds: 30 * 24 * 3600 }, cacheableResponse: { statuses: [0, 200] } }
           }],
           globPatterns: ['**/*.{js,css,html,svg,png,woff2}']
         }

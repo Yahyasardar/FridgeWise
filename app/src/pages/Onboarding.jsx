@@ -4,7 +4,7 @@ import { AuthLayout } from '../components/Layouts';
 import { ErrorAlert } from '../components/ui';
 import { PeopleIcon, HouseIcon, DoorIcon, BellIcon, LeafIcon, CheckIcon } from '../components/Icons';
 import { useAuth } from '../auth/AuthProvider';
-import { saveProfile, ALLERGENS } from '../lib/profile';
+import { saveProfile, ALLERGENS, addCustomAllergen, MAX_ALLERGEN_LENGTH } from '../lib/profile';
 import { useKitchens, pendingInvite } from '../kitchen/KitchenProvider';
 import { createKitchen, previewInvite, joinKitchen, normalizeCode } from '../lib/kitchens';
 import { friendlyError } from '../auth/errors';
@@ -31,6 +31,16 @@ export function DietaryFields({ value, onChange }) {
     const has = value.allergens.includes(a);
     onChange({ ...value, allergens: has ? value.allergens.filter((x) => x !== a) : [...value.allergens, a] });
   };
+  // Allergies that aren't in the list, typed in by the person.
+  const [custom, setCustom] = useState('');
+  const [customError, setCustomError] = useState(null);
+  const customOnes = value.allergens.filter((a) => !ALLERGENS.includes(a));
+  const addCustom = () => {
+    const r = addCustomAllergen(value.allergens, custom);
+    if (r.error) { setCustomError(r.error); return; }
+    setCustomError(null); setCustom('');
+    onChange({ ...value, allergens: r.allergens });
+  };
   return (
     <>
       <fieldset style={{ border: 'none', margin: 0, padding: 0 }}>
@@ -48,6 +58,22 @@ export function DietaryFields({ value, onChange }) {
             const on = value.allergens.includes(a);
             return <button key={a} type="button" className="pill" aria-pressed={on} onClick={() => toggleAllergen(a)}>{on && <CheckIcon color="#fff" />}{a}</button>;
           })}
+          {customOnes.map((a) => (
+            <button key={'c-' + a} type="button" className="pill" aria-pressed="true" aria-label={`Remove ${a}`} title="Tap to remove" onClick={() => toggleAllergen(a)}>
+              <CheckIcon color="#fff" />{a}<span aria-hidden="true" style={{ marginLeft: 4, fontWeight: 800 }}>×</span>
+            </button>
+          ))}
+        </div>
+        <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <label className="label" htmlFor="custom-allergen" style={{ marginBottom: 0 }}>Something else?</label>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+            <input id="custom-allergen" className="input" style={{ flex: '1 1 200px', maxWidth: 320, height: 48 }} maxLength={MAX_ALLERGEN_LENGTH}
+              placeholder="e.g. Mushrooms, mustard" value={custom} aria-describedby={customError ? 'custom-allergen-err' : undefined}
+              onChange={(e) => { setCustom(e.target.value); setCustomError(null); }}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustom(); } }} />
+            <button type="button" className="btn btn-secondary btn-sm" onClick={addCustom} disabled={!custom.trim()}>Add allergy</button>
+          </div>
+          {customError && <span id="custom-allergen-err" className="field-error" role="alert" style={{ fontSize: 14, fontWeight: 700, color: '#B0001F' }}>{customError}</span>}
         </div>
       </fieldset>
     </>

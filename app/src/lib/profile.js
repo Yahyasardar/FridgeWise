@@ -2,7 +2,7 @@ import { doc, updateDoc, serverTimestamp, runTransaction } from 'firebase/firest
 import { db } from '../firebase';
 import { queued } from './sync';
 
-export const ALLERGENS = ['Peanuts', 'Tree nuts', 'Milk', 'Eggs', 'Wheat / gluten', 'Soy', 'Fish', 'Shellfish', 'Sesame'];
+export { ALLERGENS, addCustomAllergen, MAX_ALLERGEN_LENGTH } from './allergens.js';
 
 export function profileRef(uid) {
   return doc(db, 'users', uid);

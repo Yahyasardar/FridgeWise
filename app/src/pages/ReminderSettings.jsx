@@ -1,6 +1,6 @@
 // Epic 5: notification settings (F38), push on this device with iPhone
 // guidance (F34), and a test button. Every change saves straight away.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AppLayout } from '../components/Layouts';
 import { ErrorAlert } from '../components/ui';
@@ -11,7 +11,7 @@ import { friendlyError } from '../auth/errors';
 import { CATEGORIES } from '../lib/catalog';
 import { LEAD_DAYS, DEFAULT_LEAD_DAYS } from '../lib/expiry';
 import { settingsOf, leadFor, TIME_CHOICES, validTime } from '../lib/notifications.js';
-import { pushSupport, enablePush, disablePush, deviceSubscribed, saveNotif, sendTestReminder, deviceTimeZone } from '../lib/reminders';
+import { pushSupport, pushServerKey, enablePush, disablePush, deviceSubscribed, saveNotif, sendTestReminder, deviceTimeZone } from '../lib/reminders';
 
 export function Switch({ id, checked, onChange, label, hint, disabled }) {
   return (
@@ -181,7 +181,18 @@ function ThisDevice() {
   const [msg, setMsg] = useState(null);
   const [error, setError] = useState(null);
 
+  const [configured, setConfigured] = useState(true);
   useEffect(() => { deviceSubscribed().then(setSubscribed).catch(() => setSubscribed(false)); }, [sup.permission]);
+  useEffect(() => { pushServerKey().then((k) => setConfigured(!!k)); }, []);
+  // Allowed earlier, before push was connected to the server: subscribe this
+  // device now, without asking again (the browser already said yes).
+  const autoTried = useRef(false);
+  useEffect(() => {
+    if (autoTried.current || subscribed !== false || !configured || sup.permission !== 'granted') return;
+    if (!profile || !profile.notifications || profile.notifications.permission !== 'granted') return;
+    autoTried.current = true;
+    enablePush(user).then(() => deviceSubscribed()).then(setSubscribed).catch(() => {});
+  }, [subscribed, configured, sup.permission, profile, user]);
 
   const on = async () => {
     setBusy('on'); setError(null); setMsg(null);
@@ -216,7 +227,7 @@ function ThisDevice() {
   else if (!sup.supported) status = 'This browser can’t show notifications. You’ll still see reminders inside the app.';
   else if (sup.permission === 'denied') status = 'Notifications are blocked for this site in your browser.';
   else if (subscribed) status = 'Reminders are on for this device.';
-  else if (sup.permission === 'granted' && !sup.configured) status = 'Allowed, but push isn’t set up on this server yet. Reminders show inside the app.';
+  else if (sup.permission === 'granted' && !configured) status = 'Allowed, but push isn’t set up on this server yet. Reminders show inside the app.';
   else status = 'Reminders are off for this device.';
 
   return (

@@ -88,7 +88,22 @@ export function savedAs(value, unit) {
 // half of a typical pack, one batch, and everything.
 export function takeChoices(batches) {
   const amountBatches = batches.filter((b) => b.mode !== 'level');
-  if (!amountBatches.length) return [{ id: 'all', label: 'All of it', amount: null }];
+  if (!amountBatches.length) {
+    // Tracked by level (e.g. basmati rice, atta): use some of it and the
+    // level goes down, or all of it. Based on the batch that expires first.
+    const level = (batches.find((b) => b.mode === 'level') || {}).level;
+    const out = [];
+    if (level === 'full') {
+      out.push({ id: 'some', label: 'Some (leaves it Half)', amount: null, level: 'half' });
+      out.push({ id: 'most', label: 'Most (leaves it Low)', amount: null, level: 'low' });
+    } else if (level === 'half') {
+      out.push({ id: 'some', label: 'Some (leaves it Low)', amount: null, level: 'low' });
+    } else if (level === 'low') {
+      out.push({ id: 'some', label: 'Some (still Low)', amount: null, level: 'low' });
+    }
+    out.push({ id: 'all', label: 'All of it', amount: null });
+    return out;
+  }
   const unit = amountBatches[0].unit;
   const total = amountBatches.reduce((s, b) => s + (Number(b.amount) || 0), 0);
   const first = Number(amountBatches[0].amount) || 0;

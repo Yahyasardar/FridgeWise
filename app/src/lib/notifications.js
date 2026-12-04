@@ -109,7 +109,7 @@ export function buildReminders({ uid, kitchens, settings, today, catalog }) {
     // threshold (kitchens/{id}/stock, Epic 6). They go to whoever set it up,
     // and to members who opted in to shared reminders for that kitchen.
     for (const s of k.stock || []) {
-      const hasThreshold = s.lowAt !== null && s.lowAt !== undefined;
+      const hasThreshold = (s.lowAt !== null && s.lowAt !== undefined) || !!s.lowLevel;
       if (!s.staple && !hasThreshold) continue;
       if (s.setBy !== uid && !settings.sharedKitchens[k.id]) continue;
       const batches = k.items.filter((it) => it.nameKey === s.nameKey && (!it.expiry || daysBetween(today, it.expiry) >= 0));

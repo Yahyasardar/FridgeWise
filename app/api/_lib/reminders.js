@@ -143,3 +143,48 @@ export async function actOnToken(data, what, now = new Date()) {
   await ref.update(updates);
   return { ok: true, snoozed, maxed };
 }
+
+// Low-stock push straight away (F40, FR5.3), called by the app after
+// someone takes something out or lowers a level. Everyone in the kitchen
+// who would get this item's low-stock alert (whoever set the staple or the
+// running-low level, and members who opted in to shared reminders) hears
+// about it once, the moment it drops to or below its level. The same
+// lowAlerted bookkeeping as the hourly run, so nobody is told twice.
+export async function lowStockNow(kitchenId, actorUid, now = new Date()) {
+  const db = adminDb();
+  const k = await db.doc(`kitchens/${kitchenId}`).get();
+  if (!k.exists || !(k.get('memberIds') || []).includes(actorUid)) return { ok: false };
+  const [items, stock] = await Promise.all([
+    db.collection(`kitchens/${kitchenId}/items`).get(),
+    db.collection(`kitchens/${kitchenId}/stock`).get()
+  ]);
+  const kitchen = {
+    id: kitchenId, name: k.get('name'),
+    items: items.docs.map((d) => ({ id: d.id, ...d.data() })),
+    stock: stock.docs.map((d) => ({ id: d.id, ...d.data() }))
+  };
+  if (!kitchen.stock.length) return { ok: true, sent: 0 };
+  let sent = 0;
+  for (const uid of k.get('memberIds') || []) {
+    try {
+      const ref = db.doc(`users/${uid}`);
+      const snap = await ref.get();
+      if (!snap.exists) continue;
+      const raw = snap.get('notifications') || {};
+      const settings = settingsOf({ notifications: raw });
+      if (!settings.lowStock) continue;
+      const today = localNow(settings.tz, now).date;
+      const { low } = buildReminders({ uid, kitchens: [kitchen], settings, today, catalog: CATALOG });
+      const alerted = raw.lowAlerted || {};
+      const fresh = low.filter((l) => alerted[l.key] !== l.state);
+      const next = Object.fromEntries(Object.entries(alerted).filter(([key]) => !key.startsWith(kitchenId + ':')));
+      for (const l of low) next[l.key] = l.state;
+      if (fresh.length) {
+        const res = await sendToUser(uid, lowStockMessage(fresh));
+        if (res.sent) sent += 1;
+      }
+      if (JSON.stringify(next) !== JSON.stringify(alerted)) await ref.update({ 'notifications.lowAlerted': next });
+    } catch (err) { console.error('[low-stock]', uid, err); }
+  }
+  return { ok: true, sent };
+}

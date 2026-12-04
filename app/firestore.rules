@@ -116,12 +116,14 @@ service cloud.firestore {
 
     // Per-item stock settings: threshold (FR3.18) and staple flag (FR3.19).
     function validStock(d) {
-      return d.keys().hasOnly(['name', 'nameKey', 'staple', 'lowAt', 'unit', 'listedFor', 'setBy', 'setByName', 'updatedAt'])
+      return d.keys().hasOnly(['name', 'nameKey', 'staple', 'lowAt', 'lowLevel', 'unit', 'listedFor', 'setBy', 'setByName', 'updatedAt'])
         && d.name is string && d.name.size() >= 1 && d.name.size() <= 60
         && d.nameKey is string && d.nameKey.size() <= 100
         && (!('staple' in d) || d.staple is bool)
         && (!('lowAt' in d) || d.lowAt == null || (d.lowAt is number && d.lowAt >= 0 && d.lowAt < 1000000))
         && (!('unit' in d) || d.unit == null || d.unit in ['g', 'ml', 'pieces'])
+        // Items tracked by level (e.g. atta): running low at 'low' (default) or 'half'.
+        && (!('lowLevel' in d) || d.lowLevel == null || d.lowLevel in ['low', 'half'])
         && (!('listedFor' in d) || d.listedFor in ['low', 'finished'])
         && d.setBy is string;
     }

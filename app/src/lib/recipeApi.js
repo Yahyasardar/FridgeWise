@@ -79,3 +79,33 @@ export async function candidates(terms, max = 24) {
   const out = await Promise.all(ids.map((id) => getRecipe(id).catch(() => null)));
   return [...out.filter(Boolean), ...PAKISTANI_RECIPES];
 }
+
+// ---------- offline (F56) ----------
+// Recipe text is kept in localStorage above. Photos are kept by the service
+// worker (vite.config.js, cache "recipe-images"), but only once loaded, so
+// while online we load the photos of the recipes being suggested and of
+// favourites ahead of time. Then recipes open offline with their pictures.
+const warmed = new Set();
+function warmImage(url) {
+  if (!url || warmed.has(url) || typeof fetch === 'undefined') return Promise.resolve();
+  warmed.add(url);
+  return fetch(url, { mode: 'no-cors' }).then(() => {}, () => { warmed.delete(url); });
+}
+
+export async function saveForOffline(recipes, { details = false } = {}) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+  for (const r of (recipes || []).slice(0, 40)) {
+    if (!r || !r.id) continue;
+    let full = r;
+    if (details && !isLocalRecipe(r.id)) full = await getRecipe(String(r.id)).catch(() => r);   // favourites: text too
+    const thumb = full.thumb || r.thumb;
+    if (thumb) { await warmImage(thumb + '/preview'); await warmImage(thumb); }
+  }
+}
+
+// How many recipes can be opened on this device with no connection.
+export function offlineCount() {
+  let n = PAKISTANI_RECIPES.length;
+  try { n += Object.keys(localStorage).filter((k) => k.startsWith(P + 'meal:')).length; } catch { /* private mode */ }
+  return n;
+}

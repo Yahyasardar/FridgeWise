@@ -67,10 +67,12 @@ describe('kitchens/{id}/stock (F43, F44)', () => {
   it('members can set staples and thresholds', async () => {
     await assertSucceeds(setDoc(doc(as('sara'), 'kitchens/k1/stock/salt'), stock()));
     await assertSucceeds(updateDoc(doc(as('ali'), 'kitchens/k1/stock/salt'), { lowAt: 200, listedFor: 'low' }));
+    await assertSucceeds(updateDoc(doc(as('ali'), 'kitchens/k1/stock/salt'), { lowLevel: 'half' }));
   });
   it('outsiders and bad values are refused', async () => {
     await assertFails(setDoc(doc(as('zara'), 'kitchens/k1/stock/salt'), stock()));
     await assertFails(setDoc(doc(as('sara'), 'kitchens/k1/stock/salt'), stock({ lowAt: -1 })));
     await assertFails(setDoc(doc(as('sara'), 'kitchens/k1/stock/salt'), stock({ staple: 'yes' })));
+    await assertFails(setDoc(doc(as('sara'), 'kitchens/k1/stock/salt'), stock({ lowLevel: 'full' })));
   });
 });

@@ -13,7 +13,7 @@ import { plural, BackGlyph, CheckGlyph, PlusGlyph, RefreshGlyph, Svg } from '../
 import { CATALOG } from '../lib/catalog';
 import { todayISO } from '../lib/dates';
 import { kitchenKeywords, searchTerms, rankRecipes, evaluate, balanceTip, steps, PAGE_SIZE } from '../lib/recipes.js';
-import { candidates, getRecipe, cachedRecipe } from '../lib/recipeApi.js';
+import { candidates, getRecipe, cachedRecipe, saveForOffline, offlineCount } from '../lib/recipeApi.js';
 import { watchFavourites, setFavourite } from '../lib/favourites.js';
 import { addToList } from '../lib/groceryStore';
 
@@ -72,6 +72,11 @@ export function Recipes() {
   const pages = Math.max(1, Math.ceil(ranked.length / PAGE_SIZE));
   const shown = ranked.slice((page % pages) * PAGE_SIZE, (page % pages) * PAGE_SIZE + PAGE_SIZE);
   const favIds = new Set((favs || []).map((f) => f.id));
+  // F56: keep what's suggested, and every favourite, readable offline.
+  const rankedIds = ranked.map((r) => r.id).join('|');
+  useEffect(() => { if (online && ranked.length) saveForOffline(ranked); }, [rankedIds, online]); // eslint-disable-line react-hooks/exhaustive-deps
+  const favKey = (favs || []).map((f) => f.id).join('|');
+  useEffect(() => { if (online && favs && favs.length) saveForOffline(favs, { details: true }); }, [favKey, online]); // eslint-disable-line react-hooks/exhaustive-deps
   const diet = [dietary.vegetarian && 'vegetarian', dietary.halal && 'halal', ...(dietary.allergens || []).map((a) => 'no ' + a.toLowerCase())].filter(Boolean);
 
   return (
@@ -102,7 +107,7 @@ export function Recipes() {
               Also show recipes that don’t match my diet, with a warning
             </label>
           )}
-          {!online && <div className="alert alert-info"><span>You’re offline. Showing recipes saved on this device.</span></div>}
+          {!online && <div className="alert alert-info"><span>You’re offline. Showing recipes saved on this device ({offlineCount()} saved, including your favourites).</span></div>}
           {error && <ErrorAlert>{error}</ErrorAlert>}
           {active && items && !terms.length && <p className="small" style={{ fontSize: 15 }}>Add some food to {active.name} (meat, vegetables, rice, daal…) and recipes will show up here.</p>}
           {(loading || (active && !items)) && <div role="status" aria-label="Finding recipes" style={{ padding: 32, display: 'flex', justifyContent: 'center' }}><span className="spinner" /></div>}

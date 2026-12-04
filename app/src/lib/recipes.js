@@ -6,6 +6,7 @@
 //   youtube, ingredients: [{ name, measure }] }
 import { nameKey } from './catalog.js';
 import { daysBetween } from './notifications.js';
+import { customAllergenWords } from './allergens.js';
 
 export const PAGE_SIZE = 5;                   // Q72: five at a time, with refresh
 export const MAX_MISSING_SHARE = 0.5;         // Q71: hide if missing more than half
@@ -117,7 +118,8 @@ export function evaluate(recipe, keywords, dietary = {}) {
     if (k) { matched.push({ ...ing, from: k.name }); if (k.days !== null && (soonest === null || k.days < soonest)) soonest = k.days; }
     else if (!ASSUMED.includes(n.trim())) missing.push(ing);
   }
-  const allergens = (dietary.allergens || []).filter((a) => hasAnyIngredient(ings, ALLERGEN_WORDS[a] || []));
+  // Typed-in allergies (not in ALLERGEN_WORDS) match on their own name.
+  const allergens = (dietary.allergens || []).filter((a) => hasAnyIngredient(ings, ALLERGEN_WORDS[a] || customAllergenWords(a)));
   const meat = recipe.category === 'Vegetarian' || recipe.category === 'Vegan' ? false
     : ['Beef', 'Chicken', 'Lamb', 'Goat', 'Pork', 'Seafood'].includes(recipe.category) || hasAnyIngredient(ings, MEAT_WORDS, NOT_MEAT);
   const haram = recipe.category === 'Pork' || hasAnyIngredient(ings, HARAM_WORDS, NOT_HARAM);

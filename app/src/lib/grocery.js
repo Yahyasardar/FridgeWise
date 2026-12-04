@@ -9,6 +9,7 @@
 //     reason, addedBy, addedByName, addedAt, updatedAt
 //   kitchens/{kid}/stock/{key}    per-item stock settings for the kitchen
 //     name, nameKey, staple (F44), lowAt (base units, F43) | null, unit,
+//     lowLevel ('low' | 'half', for items tracked by level) | null,
 //     listedFor ('low' | 'finished' | null: staple already put on the list), setBy, setByName, updatedAt
 import { daysBetween } from './notifications.js';
 import { PRICES } from './prices.js';
@@ -30,7 +31,12 @@ export const byNameKey = (items) => {
 export function lowState(batches, nk, catalog, setting) {
   if (!batches.length) return 'finished';
   const amountOnes = batches.filter((b) => b.mode !== 'level');
-  if (!amountOnes.length) return batches.every((b) => b.level === 'low') ? 'low' : null;
+  if (!amountOnes.length) {
+    // Tracked by level: low when every batch is at or below the item's
+    // running-low level ('low' by default, or 'half').
+    const at = setting && setting.lowLevel === 'half' ? ['low', 'half'] : ['low'];
+    return batches.every((b) => at.includes(b.level)) ? 'low' : null;
+  }
   // Only add up batches in one unit (grams and pieces don't mix): the
   // threshold's unit, else the catalogue's, else the first batch's.
   const c = (catalog || []).find((x) => x.name.toLowerCase() === nk || x.nameKey === nk);

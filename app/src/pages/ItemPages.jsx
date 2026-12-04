@@ -11,7 +11,7 @@ import { Dialog, spotStyle, plural, toDate, shortDate, BackGlyph, PlusGlyph, Che
 import { useItems, useMembers, OwnerBadge, LevelBars, expiryInfo, dateLine, keepsAbout, Stepper, ExtraFields } from '../kitchen/itemUi';
 import { CATALOG, CATEGORIES, nameKey } from '../lib/catalog';
 import {
-  addItem, updateItem, deleteItem, setAmount, setLevel, takeOut, restore, watchRemoved, watchMyItems,
+  addItem, updateItem, deleteItem, setAmount, setLevel, takeOut, takeLevel, restore, watchRemoved, watchMyItems,
   defaultsFor, pickSpot, groupKey, byExpiry, todayISO, REMOVED_DAYS
 } from '../lib/items';
 import { UNITS, STEP, START, LEVELS, LEVEL_LABEL, toBase, fromBase, entryUnit, savedAs, formatAmount, takeChoices } from '../lib/units';
@@ -327,7 +327,7 @@ function ItemDetailBody() {
   // Default to a small amount (not "all"), and only once the batches have loaded.
   useEffect(() => {
     if (!batches.length) return;
-    if (pick !== 'custom' && !choices.some((c) => c.id === pick)) setPick(choices[Math.min(1, choices.length - 1)].id);
+    if (pick !== 'custom' && !choices.some((c) => c.id === pick)) setPick((choices.find((c) => c.level) || choices[Math.min(1, choices.length - 1)]).id);
   }, [choices]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!items) return <Loading />;
@@ -357,8 +357,9 @@ function ItemDetailBody() {
   const isCustom = pick === 'custom' && !!customUnit;
   const customBase = isCustom ? toBase(Math.min(Number(customVal) || 0, customMax), customUnit).amount : null;
   const takeAmount = isCustom ? customBase : choice.amount;
-  const takeAll = isCustom ? customBase >= total : (choice.amount == null || choice.id === 'all');
-  const ctaAmount = isCustom
+  const levelTake = !isCustom && choice.level ? choice.level : null; // part of a level-tracked item
+  const takeAll = isCustom ? customBase >= total : !levelTake && (choice.amount == null || choice.id === 'all');
+  const ctaAmount = levelTake ? 'some' : isCustom
     ? (takeAll ? `all ${formatAmount({ ...amountBatches[0], amount: total })}` : formatAmount({ ...amountBatches[0], amount: customBase }))
     : choice.amount == null ? 'it' : choice.id === 'all' ? `all ${formatAmount({ ...amountBatches[0], amount: total })}` : formatAmount({ ...amountBatches[0], amount: choice.amount });
   const single = batches.length === 1;
@@ -366,7 +367,9 @@ function ItemDetailBody() {
   const take = async () => {
     setBusy(true); setError(null);
     try {
-      const entries = await takeOut(active, user, profile, batches, how, takeAll ? null : takeAmount);
+      const entries = levelTake
+        ? await takeLevel(active, user, profile, batches, how, levelTake)
+        : await takeOut(active, user, profile, batches, how, takeAll ? null : takeAmount);
       setDone({ text: `Marked ${ctaAmount} as ${verb}.`, entries });
       setBusy(false);
     } catch (err) { setError(friendlyError(err)); setBusy(false); }
@@ -586,7 +589,7 @@ function RemovedBody() {
               return (
                 <li key={r.id} className="removed-row" style={{ background: st && st.restored ? '#F2FFD1' : 'transparent' }}>
                   <span style={{ flex: '1 1 220px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    <span style={{ fontSize: 16, fontWeight: 800 }}>{r.name}{r.mode !== 'level' && r.amount ? `, ${formatAmount(r)}` : ''}</span>
+                    <span style={{ fontSize: 16, fontWeight: 800 }}>{r.name}{r.mode !== 'level' && r.amount ? `, ${formatAmount(r)}` : ''}{r.toLevel ? `, some (${LEVEL_LABEL[r.level] || 'Some'} → ${LEVEL_LABEL[r.toLevel]})` : ''}</span>
                     <span style={{ fontSize: 13, color: 'var(--muted)' }}>{r.byId === user.uid ? 'You' : (r.byName || '').split(' ')[0]} · {ago(at)} · {r.location}</span>
                   </span>
                   <span className="badge" style={{ background: tbg, color: tfg }}>{tag}</span>
