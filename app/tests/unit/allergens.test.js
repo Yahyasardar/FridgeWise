@@ -39,6 +39,17 @@ describe('using part of a level-tracked item', () => {
   });
 });
 
+describe('taking grams out of rice and flour', () => {
+  it('offers 150 g, 250 g, 500 g and all', () => {
+    const c = takeChoices([{ mode: 'amount', amount: 5000, unit: 'g', category: 'Grains & rice' }]);
+    expect(c.map((x) => x.amount)).toEqual([150, 250, 500, 5000]);
+  });
+  it('leaves other gram items as they were', () => {
+    const c = takeChoices([{ mode: 'amount', amount: 1000, unit: 'g', category: 'Meat & fish' }]);
+    expect(c.map((x) => x.amount)).toEqual([250, 500, 1000]);
+  });
+});
+
 describe('running-low level for level-tracked staples', () => {
   const half = [{ mode: 'level', level: 'half', unit: 'g' }];
   it('defaults to low', () => {

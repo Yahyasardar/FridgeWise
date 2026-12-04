@@ -456,6 +456,11 @@ function ItemDetailBody() {
               </div>
             )}
             {batches.length > 1 && <span style={{ fontSize: 13, color: 'var(--muted)' }}>Taken from the batch that expires first.</span>}
+            {!amountBatches.length && (
+              <span style={{ fontSize: 13, color: 'var(--muted)' }}>
+                Want to take out grams (150 g, 250 g, 500 g)? {single ? <Link to={`/kitchen/item/${first.id}/edit`}>Edit it</Link> : 'Edit it'} and choose Amount instead of level.
+              </span>
+            )}
           </div>
           {error && <ErrorAlert>{error}</ErrorAlert>}
           {undoBox}

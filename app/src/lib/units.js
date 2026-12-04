@@ -86,6 +86,9 @@ export function savedAs(value, unit) {
 
 // Sensible "how much did you take" choices (ItemDetail mockup): a quarter and
 // half of a typical pack, one batch, and everything.
+// Rice, flour, daal and the like: taken out in set gram amounts.
+export const DRY_STAPLES = ['Grains & rice', 'Flour & baking', 'Lentils & beans'];
+
 export function takeChoices(batches) {
   const amountBatches = batches.filter((b) => b.mode !== 'level');
   if (!amountBatches.length) {
@@ -112,6 +115,7 @@ export function takeChoices(batches) {
   const out = [];
   const add = (id, amount, text) => { if (amount > 0 && amount < total && !out.some((o) => o.amount === amount)) out.push({ id, amount, label: text || label(amount) }); };
   if (unit === 'pieces') { add('one', 1); add('two', 2); add('half', Math.floor(total / 2)); }
+  else if (unit === 'g' && DRY_STAPLES.includes(amountBatches[0].category)) { add('g150', 150); add('g250', 250); add('g500', 500); }
   else { add('quarter', round(typical / 4)); add('half', round(typical / 2)); }
   if (amountBatches.length > 1) add('batch', first, `${label(first)} (one batch)`);
   out.push({ id: 'all', amount: total, label: `All ${label(total)}` });

@@ -13,6 +13,8 @@ export const CATEGORIES = [
 ];
 
 // [id, name, also known as, category, spot, amount, unit, noun, shelf days, track by level, date type]
+// Rice, atta, maida and sugar are counted in grams, so using some takes off
+// an exact amount (150 g, 250 g, 500 g or a custom amount).
 const RAW = [
   ['milk', 'Milk', 'doodh', 'Dairy & eggs', 'Fridge', 1000, 'ml', null, 7, false, 'use-by'],
   ['yoghurt', 'Yoghurt', 'dahi curd', 'Dairy & eggs', 'Fridge', 500, 'g', null, 10, false, 'use-by'],
@@ -59,8 +61,8 @@ const RAW = [
   ['naan', 'Naan', 'roti', 'Bread & bakery', 'Cupboard', 4, 'pieces', null, 2, false, 'best-before'],
   ['kulcha', 'Kulcha', '', 'Bread & bakery', 'Cupboard', 4, 'pieces', null, 2, false, 'best-before'],
   ['rusks', 'Rusks', 'papay', 'Bread & bakery', 'Cupboard', 1, 'pieces', 'pack', 60, false, 'best-before'],
-  ['basmati', 'Basmati rice', 'chawal chawal', 'Grains & rice', 'Pantry', 5000, 'g', null, null, true, 'best-before'],
-  ['rice', 'Rice', 'chawal', 'Grains & rice', 'Pantry', 5000, 'g', null, null, true, 'best-before'],
+  ['basmati', 'Basmati rice', 'chawal chawal', 'Grains & rice', 'Pantry', 5000, 'g', null, null, false, 'best-before'],
+  ['rice', 'Rice', 'chawal', 'Grains & rice', 'Pantry', 5000, 'g', null, null, false, 'best-before'],
   ['oats', 'Oats', 'daliya porridge', 'Grains & rice', 'Pantry', 500, 'g', null, 270, false, 'best-before'],
   ['vermicelli', 'Vermicelli', 'seviyan', 'Grains & rice', 'Pantry', 200, 'g', null, 270, false, 'best-before'],
   ['pasta', 'Pasta', 'macaroni spaghetti', 'Grains & rice', 'Pantry', 500, 'g', null, 365, false, 'best-before'],
@@ -70,10 +72,10 @@ const RAW = [
   ['chana-daal', 'Chana daal', 'split chickpeas dal', 'Lentils & beans', 'Pantry', 1000, 'g', null, 180, false, 'best-before'],
   ['chickpeas', 'Chickpeas', 'chanay chole kabuli', 'Lentils & beans', 'Pantry', 1000, 'g', null, 365, false, 'best-before'],
   ['kidney-beans', 'Kidney beans', 'lobia rajma', 'Lentils & beans', 'Pantry', 500, 'g', null, 365, false, 'best-before'],
-  ['atta', 'Atta (wheat flour)', 'aata flour', 'Flour & baking', 'Pantry', 10000, 'g', null, null, true, 'best-before'],
-  ['maida', 'Maida (plain flour)', 'flour', 'Flour & baking', 'Pantry', 1000, 'g', null, null, true, 'best-before'],
+  ['atta', 'Atta (wheat flour)', 'aata flour', 'Flour & baking', 'Pantry', 10000, 'g', null, null, false, 'best-before'],
+  ['maida', 'Maida (plain flour)', 'flour', 'Flour & baking', 'Pantry', 1000, 'g', null, null, false, 'best-before'],
   ['besan', 'Besan (gram flour)', 'gram flour', 'Flour & baking', 'Pantry', 1000, 'g', null, 180, false, 'best-before'],
-  ['sugar', 'Sugar', 'cheeni', 'Flour & baking', 'Pantry', 2000, 'g', null, null, true, 'best-before'],
+  ['sugar', 'Sugar', 'cheeni', 'Flour & baking', 'Pantry', 2000, 'g', null, null, false, 'best-before'],
   ['salt', 'Salt', 'namak', 'Spices', 'Cupboard', 800, 'g', null, null, true, 'best-before'],
   ['red-chilli', 'Red chilli powder', 'lal mirch', 'Spices', 'Cupboard', 200, 'g', null, 365, false, 'best-before'],
   ['turmeric', 'Turmeric', 'haldi', 'Spices', 'Cupboard', 200, 'g', null, 365, false, 'best-before'],
