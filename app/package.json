@@ -13,6 +13,8 @@
     "dev:emu:nojava": "vite --mode emulator-nojava",
     "test:rules": "firebase emulators:exec --config firebase.test.json --only firestore --project demo-fridgewise \"vitest run tests/rules\"",
     "test:unit": "vitest run tests/unit",
+    "test:api": "vitest run tests/api",
+    "test:all": "node scripts/run-all-tests.mjs",
     "test:e2e": "firebase emulators:exec --config firebase.test.json --only auth --project demo-fridgewise \"node tests/e2e/run.mjs\"",
     "check:email": "node scripts/check-email.mjs",
     "test:kitchens": "node tests/kitchens/run.mjs",
@@ -33,6 +35,6 @@
     "firebase-tools": "^13.29.1",
     "vite": "^5.4.11",
     "vite-plugin-pwa": "^0.21.1",
-    "vitest": "^2.1.8"
+    "vitest": "^2.1.9"
   }
 }
