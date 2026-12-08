@@ -220,6 +220,12 @@ try {
   check('owner removes a member', (await api('owner', 'removeMember', { kitchenId: kid, memberId: ali.uid })).ok === true);
   await denied('removed member loses access', getDoc(doc(ali.db, 'kitchens', kid)));
   await api('member', 'join', { code: inv2.code });
+  // FR2.8: hand over and stay (Make owner button), then hand it back.
+  check('owner makes a member owner and stays', (await api('owner', 'transfer', { kitchenId: kid, newOwnerId: ali.uid })).ok === true);
+  const kMid = (await getDoc(doc(sara.db, 'kitchens', kid))).data();
+  check('new owner set, old owner still a member', kMid.ownerId === ali.uid && kMid.memberIds.includes(sara.uid));
+  check('old owner can no longer remove people', (await api('owner', 'removeMember', { kitchenId: kid, memberId: ali.uid })).error === 'kitchen/owner-only');
+  check('new owner hands it back', (await api('member', 'transfer', { kitchenId: kid, newOwnerId: sara.uid })).ok === true);
   check('owner hands over and leaves', (await api('owner', 'transfer', { kitchenId: kid, newOwnerId: ali.uid, andLeave: true })).ok === true);
   const k2 = (await getDoc(doc(ali.db, 'kitchens', kid))).data();
   check('new owner is set, old owner gone', k2.ownerId === ali.uid && !k2.memberIds.includes(sara.uid));
