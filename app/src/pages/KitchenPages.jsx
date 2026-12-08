@@ -292,7 +292,7 @@ function MembersInner() {
   const [params, setParams] = useSearchParams();
   const [members, setMembers] = useState(null);
   const [invite, setInvite] = useState(null);
-  const [dialog, setDialog] = useState(null); // { type: 'remove'|'leave'|'transfer', member? }
+  const [dialog, setDialog] = useState(null); // { type: 'remove'|'makeOwner'|'leave'|'transfer', member? }
 
   useEffect(() => watchMembers(active.id, setMembers, () => setMembers([])), [active.id]);
   // Re-check the current code when the invite dialog closes. Keep showing the
@@ -309,6 +309,8 @@ function MembersInner() {
 
   const others = (members || []).filter((m) => m.id !== user.uid);
   const createdAt = toDate(active.createdAt);
+  // The creator is the first to join, even after they hand ownership over.
+  const firstJoined = (members || []).reduce((a, m) => (!a || (toDate(m.joinedAt) || 0) < (toDate(a.joinedAt) || 0) ? m : a), null);
   const shared = active.type === 'shared';
 
   let leaveText = 'Your personal items are removed. Shared items stay in the kitchen.';
@@ -328,7 +330,7 @@ function MembersInner() {
             {(members || []).map((m) => {
               const joined = toDate(m.joinedAt);
               const me = m.id === user.uid;
-              const founder = m.role === 'owner' && joined && createdAt && Math.abs(joined - createdAt) < 10000;
+              const founder = firstJoined && m.id === firstJoined.id && joined && createdAt && Math.abs(joined - createdAt) < 10000;
               const isNew = joined && Date.now() - joined.getTime() < 864e5 && !founder;
               return (
                 <li key={m.id} className={'mrow' + (me ? ' is-me' : '')}>
@@ -340,7 +342,12 @@ function MembersInner() {
                   </span>
                   {m.role === 'owner' && <span className="badge" style={{ height: 32, background: 'var(--butter)', fontSize: 13 }}><CrownGlyph /> Owner</span>}
                   {isNew && <span className="badge" style={{ background: 'var(--mint-tint)', color: '#2B4200' }}>New</span>}
-                  {isOwner && !me && <button type="button" className="ghost-btn" aria-label={`Remove ${m.name}`} onClick={() => setDialog({ type: 'remove', member: m })}>Remove</button>}
+                  {isOwner && !me && (
+                    <span className="mrow-actions">
+                      <button type="button" className="ghost-btn" aria-label={`Make ${m.name} owner`} onClick={() => setDialog({ type: 'makeOwner', member: m })}>Make owner</button>
+                      <button type="button" className="ghost-btn" aria-label={`Remove ${m.name}`} onClick={() => setDialog({ type: 'remove', member: m })}>Remove</button>
+                    </span>
+                  )}
                 </li>
               );
             })}
@@ -387,6 +394,7 @@ function MembersInner() {
       </div>
 
       {dialog && dialog.type === 'remove' && <RemoveDialog kitchen={active} member={dialog.member} onClose={() => setDialog(null)} />}
+      {dialog && dialog.type === 'makeOwner' && <MakeOwnerDialog kitchen={active} member={dialog.member} onClose={() => setDialog(null)} />}
       {dialog && dialog.type === 'leave' && <LeaveDialog kitchen={active} alone={!others.length} onClose={() => setDialog(null)} />}
       {dialog && dialog.type === 'transfer' && <TransferDialog kitchen={active} members={others} onClose={() => setDialog(null)} />}
     </>
@@ -417,6 +425,26 @@ function RemoveDialog({ kitchen, member, onClose }) {
       <div className="dialog-actions">
         <button type="button" className="btn btn-secondary btn-sm" style={{ height: 52 }} onClick={onClose} disabled={busy}>Cancel</button>
         <button type="button" className="btn btn-primary btn-sm" style={{ height: 52 }} onClick={run} disabled={busy}>{busy ? <span className="spinner" /> : `Remove ${first}`}</button>
+      </div>
+    </Dialog>
+  );
+}
+
+// FR2.8: hand over ownership and stay in the kitchen as a member.
+function MakeOwnerDialog({ kitchen, member, onClose }) {
+  const first = member.name.split(' ')[0];
+  const { busy, error, run } = useAction(() => transferOwnership(kitchen.id, member.id), onClose);
+  return (
+    <Dialog labelledBy="mo-h" describedBy="mo-d" onClose={busy ? undefined : onClose} width={480}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <span aria-hidden="true" className="ktile" style={{ width: 56, height: 56, borderRadius: 18, background: 'var(--butter)' }}><CrownGlyph size={26} /></span>
+        <h2 id="mo-h">Make {first} the owner?</h2>
+        <p id="mo-d" className="lead" style={{ margin: 0, fontSize: 16 }}>{first} will own {kitchen.name} and be able to invite and remove people and change its settings. You stay in the kitchen as a member, and only {first} can make you owner again. Everyone will see the change in the kitchen's activity.</p>
+      </div>
+      {error && <ErrorAlert>{error}</ErrorAlert>}
+      <div className="dialog-actions">
+        <button type="button" className="btn btn-secondary btn-sm" style={{ height: 52 }} onClick={onClose} disabled={busy}>Cancel</button>
+        <button type="button" className="btn btn-primary btn-sm" style={{ height: 52 }} onClick={run} disabled={busy}>{busy ? <span className="spinner" /> : `Make ${first} owner`}</button>
       </div>
     </Dialog>
   );
